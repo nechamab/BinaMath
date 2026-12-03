@@ -846,20 +846,21 @@
       LOGS: 'math8_progress_logs_v1',
       CURRENT_STUDENT_ID: 'math8_current_student_id_v1',
       PAIRED_STUDENT_ID: 'math8_paired_student_id_v1',
+      DEVICE_ID: 'math8_device_id_v1',
     };
 
     // Generic placeholders only — real names live in Teacher View / private Google Sheet
     const DEFAULT_ROSTER = [
-      { id: 'st_1', name: 'Student 1', code: '2418' },
-      { id: 'st_2', name: 'Student 2', code: '3529' },
-      { id: 'st_3', name: 'Student 3', code: '4631' },
-      { id: 'st_4', name: 'Student 4', code: '5742' },
-      { id: 'st_5', name: 'Student 5', code: '6853' },
-      { id: 'st_6', name: 'Student 6', code: '7964' },
-      { id: 'st_7', name: 'Student 7', code: '8175' },
-      { id: 'st_8', name: 'Student 8', code: '9286' },
-      { id: 'st_9', name: 'Student 9', code: '1397' },
-      { id: 'st_10', name: 'Student 10', code: '2504' },
+      { id: 'st_1', name: 'Student 1', code: '2418', claimedDeviceId: '' },
+      { id: 'st_2', name: 'Student 2', code: '3529', claimedDeviceId: '' },
+      { id: 'st_3', name: 'Student 3', code: '4631', claimedDeviceId: '' },
+      { id: 'st_4', name: 'Student 4', code: '5742', claimedDeviceId: '' },
+      { id: 'st_5', name: 'Student 5', code: '6853', claimedDeviceId: '' },
+      { id: 'st_6', name: 'Student 6', code: '7964', claimedDeviceId: '' },
+      { id: 'st_7', name: 'Student 7', code: '8175', claimedDeviceId: '' },
+      { id: 'st_8', name: 'Student 8', code: '9286', claimedDeviceId: '' },
+      { id: 'st_9', name: 'Student 9', code: '1397', claimedDeviceId: '' },
+      { id: 'st_10', name: 'Student 10', code: '2504', claimedDeviceId: '' },
     ];
 
     const SUBTYPE_LABELS = {
@@ -935,6 +936,29 @@ function doPost(e) {
   var payload = JSON.parse(e.postData.contents);
   if (payload.type === 'roster' && payload.config) {
     cfgSheet.getRange('A1').setValue(JSON.stringify(payload.config));
+  } else if (payload.type === 'claim' && payload.studentId && payload.deviceId) {
+    var rawCfg = cfgSheet.getRange('A1').getValue();
+    var cfg = null;
+    if (rawCfg) {
+      try { cfg = JSON.parse(rawCfg); } catch (err) {}
+    }
+    var claimedBy = payload.deviceId;
+    if (cfg && Array.isArray(cfg.roster)) {
+      for (var j = 0; j < cfg.roster.length; j++) {
+        if (cfg.roster[j].id === payload.studentId) {
+          if (cfg.roster[j].claimedDeviceId && cfg.roster[j].claimedDeviceId !== payload.deviceId) {
+            claimedBy = cfg.roster[j].claimedDeviceId;
+          } else {
+            cfg.roster[j].claimedDeviceId = payload.deviceId;
+            cfgSheet.getRange('A1').setValue(JSON.stringify(cfg));
+          }
+          break;
+        }
+      }
+    }
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, claimedDeviceId: claimedBy }))
+      .setMimeType(ContentService.MimeType.JSON);
   } else if (payload.entry) {
     var item = payload.entry;
     logSheet.appendRow([
@@ -996,6 +1020,14 @@ function doPost(e) {
 
     const urlParams = parseUrlParams();
 
+    function getOrCreateDeviceId() {
+      let existing = safeStorageGet(STORAGE_KEYS.DEVICE_ID, '');
+      if (existing && typeof existing === 'string') return existing;
+      const generated = `laptop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      safeStorageSet(STORAGE_KEYS.DEVICE_ID, generated);
+      return generated;
+    }
+
     function loadInitialConfig() {
       const saved = safeStorageGet(STORAGE_KEYS.CONFIG, null);
       const base = {
@@ -1011,6 +1043,7 @@ function doPost(e) {
             id: st.id || `st_${idx + 1}`,
             name: st.name || `Student ${idx + 1}`,
             code: /^\d{4}$/.test(st.code) ? st.code : DEFAULT_ROSTER[idx].code,
+            claimedDeviceId: typeof st.claimedDeviceId === 'string' ? st.claimedDeviceId : '',
           }));
         }
       }
@@ -1103,6 +1136,7 @@ function doPost(e) {
     const state = {
       config: loadInitialConfig(),
       progressLogs: loadInitialLogs(),
+      deviceId: getOrCreateDeviceId(),
       currentStudentId: safeStorageGet(STORAGE_KEYS.CURRENT_STUDENT_ID, ''),
       pairedStudentId: safeStorageGet(STORAGE_KEYS.PAIRED_STUDENT_ID, ''),
       blockedByPairedDevice: false,
@@ -1174,6 +1208,45 @@ function doPost(e) {
     function pairComputerToStudent(studentId) {
       state.pairedStudentId = studentId;
       safeStorageSet(STORAGE_KEYS.PAIRED_STUDENT_ID, studentId);
+
+      // Also bind this student's account to this laptop's unique deviceId
+      const target = state.config.roster.find((st) => st.id === studentId);
+      if (target && !target.claimedDeviceId) {
+        target.claimedDeviceId = state.deviceId;
+        safeStorageSet(STORAGE_KEYS.CONFIG, state.config);
+      }
+
+      if (state.config.sheetUrl) {
+        try {
+          fetch(state.config.sheetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              type: 'claim',
+              studentId,
+              deviceId: state.deviceId,
+            }),
+          })
+            .then((r) => r.json())
+            .then((res) => {
+              // If another laptop claimed this account first in the cloud, enforce that lock immediately
+              if (res && res.ok && res.claimedDeviceId && res.claimedDeviceId !== state.deviceId) {
+                const stObj = state.config.roster.find((s) => s.id === studentId);
+                if (stObj) {
+                  stObj.claimedDeviceId = res.claimedDeviceId;
+                  safeStorageSet(STORAGE_KEYS.CONFIG, state.config);
+                }
+                state.pairedStudentId = '';
+                state.currentStudentId = '';
+                safeStorageRemove(STORAGE_KEYS.PAIRED_STUDENT_ID);
+                safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
+                showAccountClaimedElsewhereNotice(stObj ? stObj.name : 'This student');
+                showView('login');
+              }
+            })
+            .catch(() => {});
+        } catch (e) {}
+      }
     }
 
     function showPairedDeviceBlockedNotice(pairedStudent) {
@@ -1181,9 +1254,16 @@ function doPost(e) {
       state.blockedByPairedDevice = true;
       state.loginCodeBuffer = '';
       renderStudentCodeSlots();
-      pairedDeviceBlockedTextEl.textContent = `This computer is set up for ${pairedStudent.name}. Ask your teacher if you need to switch.`;
+      pairedDeviceBlockedTextEl.textContent = `This laptop is set up for ${pairedStudent.name}. Other accounts cannot sign in here.`;
       btnReturnPairedNameEl.textContent = pairedStudent.name;
       pairedDeviceBlockedBoxEl.classList.remove('hidden');
+    }
+
+    function showAccountClaimedElsewhereNotice(studentName) {
+      state.loginCodeBuffer = '';
+      renderStudentCodeSlots();
+      studentLoginErrorEl.textContent = `${studentName}'s account is already signed in on another laptop. Ask your teacher if you need to switch.`;
+      studentLoginErrorEl.classList.remove('hidden');
     }
 
     function stripCredentialsFromUrl() {
@@ -1209,10 +1289,16 @@ function doPost(e) {
 
       stripCredentialsFromUrl();
 
-      // Check one-student-per-computer browser lock
+      // 1. Check Laptop -> Student lock (is this laptop already locked to a different girl?)
       const pairedStudent = getPairedStudent();
       if (pairedStudent && pairedStudent.id !== matched.id) {
         showPairedDeviceBlockedNotice(pairedStudent);
+        return false;
+      }
+
+      // 2. Check Student -> Laptop lock (is this girl's account already claimed by another laptop?)
+      if (matched.claimedDeviceId && matched.claimedDeviceId !== state.deviceId) {
+        showAccountClaimedElsewhereNotice(matched.name);
         return false;
       }
 
@@ -2227,7 +2313,12 @@ function doPost(e) {
         }
 
         if (data.config && Array.isArray(data.config.roster) && data.config.roster.length === 10) {
-          state.config.roster = data.config.roster;
+          state.config.roster = data.config.roster.map((st, idx) => ({
+            id: st.id || `st_${idx + 1}`,
+            name: st.name || `Student ${idx + 1}`,
+            code: /^\d{4}$/.test(st.code) ? st.code : DEFAULT_ROSTER[idx].code,
+            claimedDeviceId: typeof st.claimedDeviceId === 'string' ? st.claimedDeviceId : '',
+          }));
           if (/^\d{4}$/.test(data.config.passcode)) {
             state.config.passcode = data.config.passcode;
           }
@@ -2368,11 +2459,12 @@ function doPost(e) {
               renderStudentCodeSlots();
             }, 350);
           }
-          return;
-        }
-
-        // Unpaired computer: first valid 4-digit code pairs this browser to that student
-        if (matched) {
+        } else if (matched) {
+          // Unpaired computer: first check if this account is already claimed by a different laptop
+          if (matched.claimedDeviceId && matched.claimedDeviceId !== state.deviceId) {
+            showAccountClaimedElsewhereNotice(matched.name);
+            return;
+          }
           state.loginCodeBuffer = '';
           pairComputerToStudent(matched.id);
           state.currentStudentId = matched.id;
@@ -3539,6 +3631,14 @@ function doPost(e) {
                 aria-label="Student ${idx + 1} name"
                 class="w-full max-w-xs px-3.5 py-2 rounded-xl bg-canvas border border-borderSoft text-ink font-medium focus:outline-none focus:border-sage focus:bg-white"
               />
+              <div class="mt-1.5 flex items-center gap-2">
+                ${
+                  st.claimedDeviceId
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-sage-light border border-sage-border text-sage-dark text-xs font-medium">Locked to 1 laptop</span>
+                       <button type="button" data-release-student-device="${st.id}" class="text-xs font-semibold text-terracotta-text underline underline-offset-2 hover:opacity-80">Reset Laptop</button>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-canvas border border-borderSoft text-inkMuted text-xs">Unclaimed</span>`
+                }
+              </div>
             </td>
             <td class="py-3 px-4">
               <input
@@ -3564,6 +3664,34 @@ function doPost(e) {
         `
         )
         .join('');
+
+      // Wire per-student Reset Laptop buttons (releases account so another laptop can claim it)
+      document.querySelectorAll('[data-release-student-device]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-release-student-device');
+          const target = state.config.roster.find((s) => s.id === stId);
+          if (!target) return;
+          target.claimedDeviceId = '';
+          if (state.pairedStudentId === stId) {
+            state.pairedStudentId = '';
+            state.currentStudentId = '';
+            safeStorageRemove(STORAGE_KEYS.PAIRED_STUDENT_ID);
+            safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
+          }
+          safeStorageSet(STORAGE_KEYS.CONFIG, state.config);
+          if (state.config.sheetUrl) {
+            try {
+              fetch(state.config.sheetUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ type: 'roster', config: state.config }),
+              }).catch(() => {});
+            } catch (e) {}
+          }
+          renderRosterSettingsTab();
+          showRosterBanner(`✓ Reset laptop lock for ${target.name}. She can now sign in on a new laptop.`);
+        });
+      });
 
       // Wire per-student Copy Private Link buttons (reads live edited Code from row; never puts name in URL)
       document.querySelectorAll('[data-copy-student-link]').forEach((btn) => {
@@ -3712,12 +3840,31 @@ function doPost(e) {
     });
 
     document.getElementById('btn-unpair-computer').addEventListener('click', () => {
+      const prevStudentId = state.pairedStudentId;
       state.pairedStudentId = '';
       state.currentStudentId = '';
       state.blockedByPairedDevice = false;
       safeStorageRemove(STORAGE_KEYS.PAIRED_STUDENT_ID);
       safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
-      renderDeviceLockPanel();
+
+      if (prevStudentId) {
+        const target = state.config.roster.find((s) => s.id === prevStudentId);
+        if (target && target.claimedDeviceId === state.deviceId) {
+          target.claimedDeviceId = '';
+          safeStorageSet(STORAGE_KEYS.CONFIG, state.config);
+          if (state.config.sheetUrl) {
+            try {
+              fetch(state.config.sheetUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ type: 'roster', config: state.config }),
+              }).catch(() => {});
+            } catch (e) {}
+          }
+        }
+      }
+
+      renderRosterSettingsTab();
       const feedbackEl = document.getElementById('teacher-unpair-feedback');
       if (feedbackEl) feedbackEl.classList.remove('hidden');
     });
@@ -3847,7 +3994,12 @@ function doPost(e) {
           return;
         }
         seenCodes.add(codeVal);
-        updatedRoster.push({ id: st.id, name: nameVal, code: codeVal });
+        updatedRoster.push({
+          id: st.id,
+          name: nameVal,
+          code: codeVal,
+          claimedDeviceId: st.claimedDeviceId || '',
+        });
       }
 
       state.config.roster = updatedRoster;
@@ -3935,30 +4087,47 @@ function doPost(e) {
       }
     });
 
-    document.getElementById('btn-copy-apps-script').addEventListener('click', (e) => {
-      copyTextSafely(GOOGLE_APPS_SCRIPT_TEMPLATE, e.currentTarget, '✓ Copied!');
-    });
-
     document.getElementById('btn-copy-share-url').addEventListener('click', (e) => {
-      const shareVal = document.getElementById('input-student-share-url').value;
-      copyTextSafely(shareVal, e.currentTarget, '✓ Copied Link!');
+      const shareInput = document.getElementById('input-student-share-url');
+      if (shareInput && shareInput.value) {
+        copyTextSafely(shareInput.value, e.currentTarget, 'Copied!');
+      }
     });
 
-    // Initialize app:
-    // 1. Check if opened via Private Personal Link (?s=st_1&k=2418 or #s=...)
-    // 2. Enforce one-student-per-computer browser lock if this browser is already paired
-    // 3. Otherwise show the Private 4-Digit Personal Code login screen
+    document.getElementById('btn-copy-apps-script').addEventListener('click', (e) => {
+      copyTextSafely(GOOGLE_APPS_SCRIPT_TEMPLATE, e.currentTarget, 'Copied Script!');
+    });
+
+    // Initialize optional Firebase sync and check personal link credentials on startup
     initOptionalFirebase();
     const openedViaPersonalLink = verifyAndApplyPersonalLink(urlParams);
 
-    // Ensure any restored session respects an existing browser pairing lock
+    // Ensure any restored session respects an existing browser pairing lock AND account claim lock
     if (state.pairedStudentId && state.currentStudentId && state.currentStudentId !== state.pairedStudentId) {
       state.currentStudentId = '';
       safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
     }
+    const restoredStudent = getCurrentStudent();
+    if (restoredStudent && restoredStudent.claimedDeviceId && restoredStudent.claimedDeviceId !== state.deviceId) {
+      state.currentStudentId = '';
+      state.pairedStudentId = '';
+      safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
+      safeStorageRemove(STORAGE_KEYS.PAIRED_STUDENT_ID);
+    }
 
     if (state.config.sheetUrl) {
       syncFromGoogleSheet().then(() => {
+        // Re-verify if synced Google Sheet shows this student's account was claimed by a different laptop
+        const activeSt = getCurrentStudent();
+        if (activeSt && activeSt.claimedDeviceId && activeSt.claimedDeviceId !== state.deviceId) {
+          state.currentStudentId = '';
+          state.pairedStudentId = '';
+          safeStorageRemove(STORAGE_KEYS.CURRENT_STUDENT_ID);
+          safeStorageRemove(STORAGE_KEYS.PAIRED_STUDENT_ID);
+          showAccountClaimedElsewhereNotice(activeSt.name);
+          showView('login');
+          return;
+        }
         // If link was pending sync because teacher recently updated her code in Google Sheets, re-verify once
         if (state.pendingLinkCheck) {
           const recheck = verifyAndApplyPersonalLink(state.pendingLinkCheck);
