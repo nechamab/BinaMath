@@ -661,7 +661,7 @@
                 Teacher 4-Digit Passcode
               </label>
               <p class="text-xs text-inkMuted mb-2">
-                Change <code class="text-ink">1234</code> to your own secret 4-digit PIN and click <strong>Save Roster</strong> above so students cannot open Teacher View.
+                Change <code class="text-ink">1234</code> to your own secret 4-digit PIN and click <strong>Save Roster</strong> above. It saves to your private Google Sheet so your new PIN works on every laptop automatically.
               </p>
               <div class="flex items-center gap-2.5">
                 <input
@@ -1891,6 +1891,9 @@
         if (Array.isArray(data.attempts)) {
           mergeRemoteAttempts(data.attempts);
         }
+        if (data.teacherPasscode && /^\d{4}$/.test(String(data.teacherPasscode))) {
+          state.teacherPasscode = String(data.teacherPasscode);
+        }
         saveLocalState();
         return true;
       }
@@ -1900,6 +1903,15 @@
     async function pushAttemptToSheet(attempt) {
       if (!state.sheetUrl) return false;
       const data = await callSheetApi('logAttempt', { attempt });
+      return Boolean(data && data.ok);
+    }
+
+    async function pushRosterToSheet() {
+      if (!state.sheetUrl) return false;
+      const data = await callSheetApi('saveRoster', {
+        roster: state.roster,
+        teacherPasscode: state.teacherPasscode,
+      });
       return Boolean(data && data.ok);
     }
 
@@ -1977,7 +1989,42 @@
         '    }',
         '',
         '    if (action === "saveRoster" && Array.isArray(payload.roster)) {',
-        '      writeRoster_(configSheet, payload.roster);',
+        '      var existingPin = readTeacherPasscode_(configSheet);',
+        '      var nextPin = (payload.teacherPasscode && /^\\d{4}$/.test(String(payload.teacherPasscode))) ? String(payload.teacherPasscode) : existingPin;',
+        '      writeRoster_(configSheet, payload.roster, nextPin);',
+        '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet), teacherPasscode: readTeacherPasscode_(configSheet) });',
+        '    }',
+        '',
+        '    if (action === "claimDevice") {',
+        '      var savedPin1 = readTeacherPasscode_(configSheet);',
+        '      var roster = readRoster_(configSheet);',
+        '      if (roster.length === 0 && Array.isArray(payload.roster)) {',
+        '        writeRoster_(configSheet, payload.roster, savedPin1);',
+        '        roster = readRoster_(configSheet);',
+        '      }',
+        '      var student = null;',
+        '      for (var i = 0; i < roster.length; i++) {',
+        '        if (roster[i].id === payload.studentId) { student = roster[i]; break; }',
+        '      }',
+        '      if (student && student.claimedDeviceId && student.claimedDeviceId !== payload.deviceId) {',
+        '        return jsonResponse_({ ok: false, reason: "already_claimed", roster: roster });',
+        '      }',
+        '      if (student) {',
+        '        student.claimedDeviceId = payload.deviceId || "";',
+        '        writeRoster_(configSheet, roster, savedPin1);',
+        '      }',
+        '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet) });',
+        '    }',
+        '',
+        '    if (action === "releaseDevice") {',
+        '      var savedPin2 = readTeacherPasscode_(configSheet);',
+        '      var roster2 = readRoster_(configSheet);',
+        '      for (var j = 0; j < roster2.length; j++) {',
+        '        if (roster2[j].id === payload.studentId) {',
+        '          roster2[j].claimedDeviceId = "";',
+        '        }',
+        '      }',
+        '      writeRoster_(configSheet, roster2, savedPin2);',
         '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet) });',
         '    }',
         '',
@@ -2030,7 +2077,8 @@
         '    return jsonResponse_({',
         '      ok: true,',
         '      roster: readRoster_(configSheet),',
-        '      attempts: readAttempts_(attemptsSheet)',
+        '      attempts: readAttempts_(attemptsSheet),',
+        '      teacherPasscode: readTeacherPasscode_(configSheet)',
         '    });',
         '  } catch (err) {',
         '    return jsonResponse_({ ok: false, error: String(err) });',
@@ -2061,7 +2109,7 @@
         '  var values = sheet.getDataRange().getValues();',
         '  var list = [];',
         '  for (var i = 1; i < values.length; i++) {',
-        '    if (!values[i][0]) continue;',
+        '    if (!values[i][0] || String(values[i][0]) === "_teacher_pin") continue;',
         '    list.push({',
         '      id: String(values[i][0]),',
         '      name: String(values[i][1] || ""),',
@@ -2072,12 +2120,25 @@
         '  return list;',
         '}',
         '',
-        'function writeRoster_(sheet, roster) {',
+        'function readTeacherPasscode_(sheet) {',
+        '  var values = sheet.getDataRange().getValues();',
+        '  for (var i = 1; i < values.length; i++) {',
+        '    if (String(values[i][0]) === "_teacher_pin" && /^\\d{4}$/.test(String(values[i][2]))) {',
+        '      return String(values[i][2]);',
+        '    }',
+        '  }',
+        '  return "";',
+        '}',
+        '',
+        'function writeRoster_(sheet, roster, teacherPasscode) {',
         '  sheet.clearContents();',
         '  sheet.appendRow(["StudentID", "Name", "Code", "ClaimedDeviceID"]);',
         '  for (var i = 0; i < roster.length; i++) {',
         '    var r = roster[i];',
         '    sheet.appendRow([r.id, r.name, String(r.code), r.claimedDeviceId || ""]);',
+        '  }',
+        '  if (teacherPasscode && /^\\d{4}$/.test(String(teacherPasscode))) {',
+        '    sheet.appendRow(["_teacher_pin", "Teacher Passcode", String(teacherPasscode), ""]);',
         '  }',
         '}',
         '',
@@ -3498,7 +3559,11 @@
 
     async function verifyTeacherPasscode() {
       const inp = document.getElementById('input-modal-passcode');
-      if (inp.value.trim() === state.teacherPasscode) {
+      const entered = inp.value.trim();
+      if (entered !== state.teacherPasscode && state.sheetUrl) {
+        await syncFromGoogleSheet();
+      }
+      if (entered === state.teacherPasscode) {
         document.getElementById('modal-teacher-passcode').classList.add('hidden');
         renderTeacherDashboard();
         showView('view-teacher');
