@@ -968,6 +968,13 @@
         example: '⁻3x = 12  or  x - ⁻5 = 8',
         rule: 'Undo the operation on BOTH sides with the same sign rules, keep equals signs lined up, and check in parentheses.',
       },
+      {
+        id: 8,
+        title: '8. Two-step equations',
+        subtitle: 'Undoing addition or subtraction first, then multiplying or dividing to solve',
+        example: '2x + 3 = 11  or  ⁻3x - 4 = 11',
+        rule: 'Undo addition or subtraction first on BOTH sides, then multiply or divide on BOTH sides. Keep equals signs lined up and check in parentheses.',
+      },
     ];
 
     // =========================================================
@@ -1810,6 +1817,131 @@
       };
     }
 
+    function generateTopic8Question() {
+      const variable = pickRandom(['x', 'm', 'y', 'n']);
+      const form = pickRandom(['mult_add', 'mult_sub', 'div_const']);
+
+      if (form === 'mult_add' || form === 'mult_sub') {
+        const [coeffAbs, xAbs] = getFriendlyMultPair();
+        const coeff = Math.random() < 0.35 ? -coeffAbs : coeffAbs;
+        const xVal = Math.random() < 0.35 ? -xAbs : xAbs;
+        const prod = coeff * xVal;
+        const isAdd = form === 'mult_add';
+
+        let constAbs, total;
+        do {
+          constAbs = randInt(2, 11);
+          total = isAdd ? prod + constAbs : prod - constAbs;
+        } while (total === 0);
+
+        const leftHTML = isAdd
+          ? `${fmtNum(coeff)}${variable} + ${constAbs}`
+          : `${fmtNum(coeff)}${variable} - ${constAbs}`;
+        const rightHTML = `${fmtNum(total)}`;
+
+        return {
+          topicId: 8,
+          subtype: 'two_step_equation',
+          variable,
+          leftHTML,
+          rightHTML,
+          plainText: `${fmtNum(coeff)}${variable} ${isAdd ? '+' : '-'} ${constAbs} = ${fmtNum(total)}`,
+          step1CorrectChoice: isAdd
+            ? `Subtract ${constAbs} from both sides`
+            : `Add ${constAbs} to both sides`,
+          step1Choices: shuffle([
+            `Subtract ${constAbs} from both sides`,
+            `Add ${constAbs} to both sides`,
+            `Divide both sides by ${fmtNum(coeff)}`,
+            `Multiply both sides by ${fmtNum(coeff)}`,
+          ]),
+          step1WorkLeft: isAdd
+            ? `${fmtNum(coeff)}${variable} + ${constAbs} - ${constAbs}`
+            : `${fmtNum(coeff)}${variable} - ${constAbs} + ${constAbs}`,
+          step1WorkRight: isAdd
+            ? `${fmtNum(total)} - ${constAbs}`
+            : `${fmtNum(total)} + ${constAbs}`,
+          midLeftHTML: `${fmtNum(coeff)}${variable}`,
+          midAnswer: prod,
+          midRightHTML: `${fmtNum(prod)}`,
+          step2CorrectChoice: `Divide both sides by ${fmtNum(coeff)}`,
+          step2Choices: shuffle([
+            `Divide both sides by ${fmtNum(coeff)}`,
+            `Multiply both sides by ${fmtNum(coeff)}`,
+            `Subtract ${coeffAbs} from both sides`,
+            `Add ${coeffAbs} to both sides`,
+          ]),
+          step2WorkLeft: makeFractionHTML(`${fmtNum(coeff)}${variable}`, `${fmtNum(coeff)}`),
+          step2WorkRight: makeFractionHTML(`${fmtNum(prod)}`, `${fmtNum(coeff)}`),
+          answer: xVal,
+          checkLeft: isAdd
+            ? `${fmtNum(coeff)}(${fmtNum(xVal)}) + ${constAbs}`
+            : `${fmtNum(coeff)}(${fmtNum(xVal)}) - ${constAbs}`,
+          checkRight: `${fmtNum(total)}`,
+          explanation: `First ${isAdd ? `subtract ${constAbs} from` : `add ${constAbs} to`} both sides to get ${fmtNum(coeff)}${variable} = ${fmtNum(prod)}. Then divide both sides by ${fmtNum(coeff)} to get ${variable} = ${fmtNum(xVal)}.`,
+        };
+      }
+
+      // Division form: x / den + c = total or x / den - c = total
+      const [denAbs, quotAbs] = getFriendlyMultPair();
+      const den = Math.random() < 0.3 ? -denAbs : denAbs;
+      const quot = Math.random() < 0.3 ? -quotAbs : quotAbs;
+      const xVal = den * quot;
+      const isAdd = Math.random() < 0.5;
+
+      let constAbs, total;
+      do {
+        constAbs = randInt(2, 11);
+        total = isAdd ? quot + constAbs : quot - constAbs;
+      } while (total === 0);
+
+      const fracHTML = makeFractionHTML(variable, `${fmtNum(den)}`);
+      const leftHTML = isAdd ? `${fracHTML} + ${constAbs}` : `${fracHTML} - ${constAbs}`;
+      const rightHTML = `${fmtNum(total)}`;
+
+      return {
+        topicId: 8,
+        subtype: 'two_step_equation',
+        variable,
+        leftHTML,
+        rightHTML,
+        plainText: `${variable}/${fmtNum(den)} ${isAdd ? '+' : '-'} ${constAbs} = ${fmtNum(total)}`,
+        step1CorrectChoice: isAdd
+          ? `Subtract ${constAbs} from both sides`
+          : `Add ${constAbs} to both sides`,
+        step1Choices: shuffle([
+          `Subtract ${constAbs} from both sides`,
+          `Add ${constAbs} to both sides`,
+          `Multiply both sides by ${fmtNum(den)}`,
+          `Divide both sides by ${fmtNum(den)}`,
+        ]),
+        step1WorkLeft: isAdd
+          ? `${fracHTML} + ${constAbs} - ${constAbs}`
+          : `${fracHTML} - ${constAbs} + ${constAbs}`,
+        step1WorkRight: isAdd
+          ? `${fmtNum(total)} - ${constAbs}`
+          : `${fmtNum(total)} + ${constAbs}`,
+        midLeftHTML: fracHTML,
+        midAnswer: quot,
+        midRightHTML: `${fmtNum(quot)}`,
+        step2CorrectChoice: `Multiply both sides by ${fmtNum(den)}`,
+        step2Choices: shuffle([
+          `Multiply both sides by ${fmtNum(den)}`,
+          `Divide both sides by ${fmtNum(den)}`,
+          `Subtract ${denAbs} from both sides`,
+          `Add ${denAbs} to both sides`,
+        ]),
+        step2WorkLeft: `${fmtNum(den)}(${fracHTML})`,
+        step2WorkRight: `${fmtNum(quot)}(${fmtNum(den)})`,
+        answer: xVal,
+        checkLeft: isAdd
+          ? `${makeFractionHTML(`(${fmtNum(xVal)})`, `${fmtNum(den)}`)} + ${constAbs}`
+          : `${makeFractionHTML(`(${fmtNum(xVal)})`, `${fmtNum(den)}`)} - ${constAbs}`,
+        checkRight: `${fmtNum(total)}`,
+        explanation: `First ${isAdd ? `subtract ${constAbs} from` : `add ${constAbs} to`} both sides to get ${variable}/${fmtNum(den)} = ${fmtNum(quot)}. Then multiply both sides by ${fmtNum(den)} to get ${variable} = ${fmtNum(xVal)}.`,
+      };
+    }
+
     function generateQuestionForTopic(topicId) {
       for (let attempt = 0; attempt < 25; attempt++) {
         let q;
@@ -1833,8 +1965,11 @@
             q = generateTopic6Question();
             break;
           case 7:
-          default:
             q = generateTopic7Question();
+            break;
+          case 8:
+          default:
+            q = generateTopic8Question();
             break;
         }
         const key = `${topicId}:${q.plainText}`;
@@ -2446,12 +2581,212 @@
       state.inputCaretPos = 0;
 
       promptEl.textContent = q.prompt;
-      if (q.subtype === 'equation') {
+      if (q.subtype === 'equation' || q.subtype === 'two_step_equation') {
         exprEl.classList.add('hidden');
         exprEl.innerHTML = '';
       } else {
         exprEl.classList.remove('hidden');
         exprEl.innerHTML = q.expressionHTML || '';
+      }
+
+      // TWO-STEP EQUATIONS (Topic 8: 4-step vertically aligned scaffold)
+      if (q.subtype === 'two_step_equation') {
+        // Step 1 of 4: Choose operation to undo addition/subtraction first
+        if (state.step === 1) {
+          promptEl.textContent = 'Step 1 of 4 — What will you do first to both sides?';
+          workspace.innerHTML = `
+            <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2 text-2xl sm:text-3xl font-semibold text-ink">
+              <div class="eq-align-row">
+                <div class="text-right pr-2">${q.leftHTML}</div>
+                <div class="text-center text-inkMuted">=</div>
+                <div class="text-left pl-2">${q.rightHTML}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              ${q.step1Choices
+                .map(
+                  (choice) => `
+                <button
+                  type="button"
+                  data-two-step1="${choice.replace(/"/g, '&quot;')}"
+                  class="two-step1-btn w-full text-left px-5 py-4 rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage hover:bg-sage-light/40 text-base sm:text-lg font-medium text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage"
+                >
+                  ${choice}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          `;
+
+          workspace.querySelectorAll('.two-step1-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const chosen = btn.getAttribute('data-two-step1');
+              if (chosen === q.step1CorrectChoice) {
+                state.step = 2;
+                document.getElementById('feedback-area').classList.add('hidden');
+                renderWorkspace();
+              } else {
+                state.tries += 1;
+                const pickedMultDiv = chosen.startsWith('Divide') || chosen.startsWith('Multiply');
+                showFeedback(
+                  'retry',
+                  pickedMultDiv
+                    ? 'Undo addition or subtraction first!'
+                    : 'Check the opposite operation:',
+                  pickedMultDiv
+                    ? `Before multiplying or dividing, undo the number added to or subtracted from the <span class="font-semibold">${q.variable}</span> term.`
+                    : `Look at the number added to or subtracted from the <span class="font-semibold">${q.variable}</span> term, and choose the opposite operation.`,
+                  false,
+                  false
+                );
+              }
+            });
+          });
+          return;
+        }
+
+        // Step 2 of 4: Simplify the right side after undoing the constant
+        if (state.step === 2) {
+          promptEl.textContent = 'Step 2 of 4 — Simplify the right side:';
+          workspace.innerHTML = `
+            <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2.5 text-xl sm:text-2xl font-semibold text-ink">
+              <div class="eq-align-row">
+                <div class="text-right pr-2">${q.leftHTML}</div>
+                <div class="text-center text-inkMuted">=</div>
+                <div class="text-left pl-2">${q.rightHTML}</div>
+              </div>
+              <div class="eq-align-row text-sage-dark text-lg sm:text-xl">
+                <div class="text-right pr-2">${q.step1WorkLeft}</div>
+                <div class="text-center">=</div>
+                <div class="text-left pl-2">${q.step1WorkRight}</div>
+              </div>
+              <div class="eq-align-row pt-1">
+                <div class="text-right pr-2">${q.midLeftHTML}</div>
+                <div class="text-center">=</div>
+                <div class="text-left pl-2">
+                  <input
+                    id="main-answer-input"
+                    type="text"
+                    dir="ltr"
+                    inputmode="none"
+                    autocomplete="off"
+                    placeholder="?"
+                    class="answer-box-active w-28 sm:w-32 px-3 py-2 rounded-xl bg-white border-2 border-sage text-center text-2xl font-semibold text-ink focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+            ${renderNumberPad('numeric', q.variable)}
+          `;
+          wireInputEvents(document.getElementById('main-answer-input'));
+          return;
+        }
+
+        // Step 3 of 4: Choose operation to undo multiplying/dividing
+        if (state.step === 3) {
+          promptEl.textContent = 'Step 3 of 4 — Now what will you do to both sides?';
+          workspace.innerHTML = `
+            <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2 text-xl sm:text-2xl font-semibold text-ink">
+              <div class="eq-align-row">
+                <div class="text-right pr-2">${q.leftHTML}</div>
+                <div class="text-center text-inkMuted">=</div>
+                <div class="text-left pl-2">${q.rightHTML}</div>
+              </div>
+              <div class="eq-align-row text-inkMuted text-lg sm:text-xl">
+                <div class="text-right pr-2">${q.step1WorkLeft}</div>
+                <div class="text-center">=</div>
+                <div class="text-left pl-2">${q.step1WorkRight}</div>
+              </div>
+              <div class="eq-align-row text-sage-dark text-2xl sm:text-3xl pt-1.5 border-t border-borderSoft/70">
+                <div class="text-right pr-2">${q.midLeftHTML}</div>
+                <div class="text-center">=</div>
+                <div class="text-left pl-2">${q.midRightHTML}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              ${q.step2Choices
+                .map(
+                  (choice) => `
+                <button
+                  type="button"
+                  data-two-step2="${choice.replace(/"/g, '&quot;')}"
+                  class="two-step2-btn w-full text-left px-5 py-4 rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage hover:bg-sage-light/40 text-base sm:text-lg font-medium text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage"
+                >
+                  ${choice}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          `;
+
+          workspace.querySelectorAll('.two-step2-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const chosen = btn.getAttribute('data-two-step2');
+              if (chosen === q.step2CorrectChoice) {
+                state.step = 4;
+                document.getElementById('feedback-area').classList.add('hidden');
+                renderWorkspace();
+              } else {
+                state.tries += 1;
+                showFeedback(
+                  'retry',
+                  'Let’s look at the operation with ' + q.variable + ':',
+                  `We want <span class="font-semibold">${q.variable}</span> by itself, so choose the opposite operation to undo what is happening to <span class="font-semibold">${q.variable}</span>.`,
+                  false,
+                  false
+                );
+              }
+            });
+          });
+          return;
+        }
+
+        // Step 4 of 4: Solve for variable
+        promptEl.textContent = `Step 4 of 4 — Solve for ${q.variable}:`;
+        workspace.innerHTML = `
+          <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2.5 text-xl sm:text-2xl font-semibold text-ink">
+            <div class="eq-align-row">
+              <div class="text-right pr-2">${q.leftHTML}</div>
+              <div class="text-center text-inkMuted">=</div>
+              <div class="text-left pl-2">${q.rightHTML}</div>
+            </div>
+            <div class="eq-align-row text-inkMuted text-lg sm:text-xl">
+              <div class="text-right pr-2">${q.step1WorkLeft}</div>
+              <div class="text-center">=</div>
+              <div class="text-left pl-2">${q.step1WorkRight}</div>
+            </div>
+            <div class="eq-align-row">
+              <div class="text-right pr-2">${q.midLeftHTML}</div>
+              <div class="text-center text-inkMuted">=</div>
+              <div class="text-left pl-2">${q.midRightHTML}</div>
+            </div>
+            <div class="eq-align-row text-sage-dark text-lg sm:text-xl">
+              <div class="text-right pr-2">${q.step2WorkLeft}</div>
+              <div class="text-center">=</div>
+              <div class="text-left pl-2">${q.step2WorkRight}</div>
+            </div>
+            <div class="eq-align-row pt-1">
+              <div class="text-right pr-2">${q.variable}</div>
+              <div class="text-center">=</div>
+              <div class="text-left pl-2">
+                <input
+                  id="main-answer-input"
+                  type="text"
+                  dir="ltr"
+                  inputmode="none"
+                  autocomplete="off"
+                  placeholder="?"
+                  class="answer-box-active w-28 sm:w-32 px-3 py-2 rounded-xl bg-white border-2 border-sage text-center text-2xl font-semibold text-ink focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+          ${renderNumberPad('numeric', q.variable)}
+        `;
+        wireInputEvents(document.getElementById('main-answer-input'));
+        return;
       }
 
       // ONE-STEP EQUATIONS (Topics 6 & 7: 2 steps normally, or 3 steps when rewriting + ⁻ / - ⁻)
@@ -2953,38 +3288,17 @@
       if (state.questionCompleted) return;
       const q = state.currentQuestion;
       const inputEl = document.getElementById('main-answer-input');
-      if (!inputEl) return;
+      const raw = inputEl ? inputEl.value.trim() : '';
 
-      const raw = inputEl.value.trim();
-      if (!raw) {
-        showFeedback('retry', 'Enter an answer first', 'Use the number pad above to type your answer.', false, false);
-        return;
-      }
-
-      // 0. One-Step Equation with Integers Step 1: Rewrite double signs (+ ⁻ or - ⁻)
+      // 0. Rewrite double signs on integer one-step equations (Topic 7: Step 1 of 3)
       if (q.subtype === 'equation' && q.needsRewrite && state.step === 1) {
-        // Also allow if student typed "= rightSide" on a physical keyboard
-        let leftRaw = raw;
-        if (leftRaw.includes('=')) {
-          const parts = leftRaw.split('=');
-          if (parts.length !== 2 || normalizeMinus(parts[1]) !== normalizeMinus(q.rightHTML)) {
-            state.tries += 1;
-            showFeedback('retry', 'Keep the right side equal to ' + q.rightHTML, q.rewriteHint, false, state.tries >= 2);
-            return;
-          }
-          leftRaw = parts[0];
-        }
-        const normLeft = normalizeMinus(leftRaw);
-        if (/\+-|--|\+\+|-\+/.test(normLeft)) {
-          state.tries += 1;
-          showFeedback('retry', 'Rewrite without two signs next to each other:', q.rewriteHint, false, state.tries >= 2);
-          return;
-        }
-        const parsedLeft = parseLinearExpr(leftRaw, q.variable);
+        const parsedRewrite = parseLinearExpr(raw, q.variable);
+        const stillHasDoubleSign = /(\+\s*[⁻-]|-\s*[⁻-])/.test(raw);
         if (
-          parsedLeft.valid &&
-          parsedLeft.coeff === q.rewrittenTargetCoeff &&
-          parsedLeft.constant === q.rewrittenTargetConst
+          parsedRewrite.valid &&
+          !stillHasDoubleSign &&
+          parsedRewrite.coeff === q.rewrittenTargetCoeff &&
+          parsedRewrite.constant === q.rewrittenTargetConst
         ) {
           state.step = 2;
           document.getElementById('feedback-area').classList.add('hidden');
@@ -3049,13 +3363,41 @@
         }
         return;
       }
-      // 3. Numeric final answers (Topic 1, Topic 5 Step 2, Topics 6 & 7 final solve step)
+
+      // 3. Two-Step Equations Step 2: Simplify the right side after undoing the constant
+      if (q.subtype === 'two_step_equation' && state.step === 2) {
+        const numStr = normalizeMinus(raw);
+        if (!/^[+-]?\d+$/.test(numStr)) {
+          showFeedback('retry', 'Whole number needed', 'Enter a whole number using the digits and the ⁻ key.', false, false);
+          return;
+        }
+        const val = parseInt(numStr, 10);
+        if (val === q.midAnswer) {
+          state.step = 3;
+          document.getElementById('feedback-area').classList.add('hidden');
+          renderWorkspace();
+        } else {
+          state.tries += 1;
+          showFeedback(
+            'retry',
+            'Check the calculation on the right side:',
+            `Calculate <span class="font-semibold">${q.step1WorkRight}</span> carefully and watch your integer signs.`,
+            false,
+            state.tries >= 2
+          );
+        }
+        return;
+      }
+
+      // 4. Numeric final answers (Topic 1, Topic 5 Step 2, Topics 6 & 7 final solve step, Topic 8 Step 4)
       const isEquationFinalStep = q.subtype === 'equation' && state.step === (q.needsRewrite ? 3 : 2);
+      const isTwoStepFinalStep = q.subtype === 'two_step_equation' && state.step === 4;
       if (
         q.subtype === 'int_eval' ||
         (q.subtype === 'int_subtract_kcf' && state.step === 2) ||
         (q.subtype === 'substitute' && state.step === 2) ||
-        isEquationFinalStep
+        isEquationFinalStep ||
+        isTwoStepFinalStep
       ) {
         const numStr = normalizeMinus(raw);
         if (!/^[+-]?\d+$/.test(numStr)) {
@@ -3076,7 +3418,7 @@
         return;
       }
 
-      // 4. Algebra Expression answers (Topics 2, 3, 4)
+      // 5. Algebra Expression answers (Topics 2, 3, 4)
       const parsed = parseLinearExpr(raw, q.variable);
       if (!parsed.valid) {
         showFeedback(
@@ -3147,7 +3489,7 @@
       recordAttempt(state.tries === 0);
 
       let extraHTML = '';
-      if (q.subtype === 'equation') {
+      if (q.subtype === 'equation' || q.subtype === 'two_step_equation') {
         extraHTML = `
           <div class="mt-3 pt-3 border-t border-emeraldCalm-border text-sm sm:text-base">
             <p class="font-semibold text-emeraldCalm-text mb-1">Check in parentheses:</p>
