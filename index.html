@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1032,6 +1032,7 @@
       tries: 0,
       questionCompleted: false,
       activeInputId: null,
+      inputCaretPos: 0,
       whyExpanded: false,
       usedQuestionKeys: new Set(),
       // Teacher dashboard UI state
@@ -2442,6 +2443,7 @@
       const promptEl = document.getElementById('question-prompt');
       const exprEl = document.getElementById('question-expression');
       const workspace = document.getElementById('workspace-area');
+      state.inputCaretPos = 0;
 
       promptEl.textContent = q.prompt;
       if (q.subtype === 'equation') {
@@ -2473,6 +2475,7 @@
                   <input
                     id="main-answer-input"
                     type="text"
+                    dir="ltr"
                     inputmode="none"
                     autocomplete="off"
                     placeholder="rewrite left side"
@@ -2578,6 +2581,7 @@
                 <input
                   id="main-answer-input"
                   type="text"
+                  dir="ltr"
                   inputmode="none"
                   autocomplete="off"
                   placeholder="?"
@@ -2602,6 +2606,7 @@
               <input
                 id="main-answer-input"
                 type="text"
+                dir="ltr"
                 inputmode="none"
                 autocomplete="off"
                 placeholder="e.g. 5 + 3"
@@ -2622,6 +2627,7 @@
             <input
               id="main-answer-input"
               type="text"
+              dir="ltr"
               inputmode="none"
               autocomplete="off"
               placeholder="Answer"
@@ -2644,6 +2650,7 @@
               <input
                 id="main-answer-input"
                 type="text"
+                dir="ltr"
                 inputmode="none"
                 autocomplete="off"
                 placeholder="e.g. 2(3) + 5"
@@ -2664,6 +2671,7 @@
             <input
               id="main-answer-input"
               type="text"
+              dir="ltr"
               inputmode="none"
               autocomplete="off"
               placeholder="Answer"
@@ -2683,6 +2691,7 @@
             <input
               id="main-answer-input"
               type="text"
+              dir="ltr"
               inputmode="none"
               autocomplete="off"
               placeholder="Answer"
@@ -2701,6 +2710,7 @@
           <input
             id="main-answer-input"
             type="text"
+            dir="ltr"
             inputmode="none"
             autocomplete="off"
             placeholder="Type expression"
@@ -2841,24 +2851,44 @@
 
     function insertAtCursor(inputEl, text) {
       if (!inputEl || inputEl.disabled) return;
-      const start = inputEl.selectionStart ?? inputEl.value.length;
-      const end = inputEl.selectionEnd ?? inputEl.value.length;
+      const isFocused = document.activeElement === inputEl;
+      const fallbackPos = Math.min(Math.max(0, state.inputCaretPos), inputEl.value.length);
+      const start = isFocused && typeof inputEl.selectionStart === 'number'
+        ? inputEl.selectionStart
+        : fallbackPos;
+      const end = isFocused && typeof inputEl.selectionEnd === 'number'
+        ? inputEl.selectionEnd
+        : fallbackPos;
       const before = inputEl.value.slice(0, start);
       const after = inputEl.value.slice(end);
       inputEl.value = before + text + after;
       const nextPos = start + text.length;
-      if (inputEl.setSelectionRange) {
-        inputEl.setSelectionRange(nextPos, nextPos);
+      state.inputCaretPos = nextPos;
+      try {
+        if (inputEl.setSelectionRange) {
+          inputEl.setSelectionRange(nextPos, nextPos);
+        }
+      } catch (e) {
+        // Ignore selection errors on unfocused inputs
       }
     }
 
     function backspaceAtCursor(inputEl) {
       if (!inputEl || inputEl.disabled) return;
-      const start = inputEl.selectionStart ?? inputEl.value.length;
-      const end = inputEl.selectionEnd ?? inputEl.value.length;
+      const isFocused = document.activeElement === inputEl;
+      const fallbackPos = Math.min(Math.max(0, state.inputCaretPos), inputEl.value.length);
+      const start = isFocused && typeof inputEl.selectionStart === 'number'
+        ? inputEl.selectionStart
+        : fallbackPos;
+      const end = isFocused && typeof inputEl.selectionEnd === 'number'
+        ? inputEl.selectionEnd
+        : fallbackPos;
       if (start !== end) {
         inputEl.value = inputEl.value.slice(0, start) + inputEl.value.slice(end);
-        inputEl.setSelectionRange(start, start);
+        state.inputCaretPos = start;
+        try {
+          if (inputEl.setSelectionRange) inputEl.setSelectionRange(start, start);
+        } catch (e) {}
         return;
       }
       if (start === 0) return;
@@ -2867,13 +2897,28 @@
       const trimStep = /(\s\+\s|\s-\s)$/.test(before) ? 3 : 1;
       const newStart = Math.max(0, start - trimStep);
       inputEl.value = inputEl.value.slice(0, newStart) + inputEl.value.slice(start);
-      if (inputEl.setSelectionRange) {
-        inputEl.setSelectionRange(newStart, newStart);
+      state.inputCaretPos = newStart;
+      try {
+        if (inputEl.setSelectionRange) {
+          inputEl.setSelectionRange(newStart, newStart);
+        }
+      } catch (e) {
+        // Ignore selection errors on unfocused inputs
       }
     }
 
     function wireInputEvents(inputEl) {
       if (!inputEl) return;
+      state.inputCaretPos = inputEl.value.length;
+      const syncCaretFromInput = () => {
+        if (typeof inputEl.selectionStart === 'number') {
+          state.inputCaretPos = inputEl.selectionStart;
+        }
+      };
+      inputEl.addEventListener('click', syncCaretFromInput);
+      inputEl.addEventListener('keyup', syncCaretFromInput);
+      inputEl.addEventListener('input', syncCaretFromInput);
+
       const workspace = document.getElementById('workspace-area');
 
       workspace.querySelectorAll('[data-pad-insert]').forEach((btn) => {
