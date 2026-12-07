@@ -1164,22 +1164,26 @@
     // Normalizes any minus sign (raised ⁻, en-dash –, minus −) to standard '-'
     function normalizeMinus(str) {
       return String(str || '')
-        .replace(/[⁻−–—]/g, '-')
         .replace(/\s+/g, '')
-        .trim();
+        .replace(/[⁻–−]/g, '-');
     }
 
-    // Parses a linear expression like "3x+5", "5-2x", "-3m+4", "x-7" into { coeff, constant }
+    // Parses a linear expression like "3x+5", "5-2x", "-3m+4", "20x + ⁻25" into { coeff, constant }
     function parseLinearExpr(rawStr, variable) {
-      const s = normalizeMinus(rawStr);
+      let s = normalizeMinus(rawStr);
       if (!s) return { valid: false };
 
       // Check for invalid characters (allow digits, +, -, variable)
       const allowedRegex = new RegExp(`^[0-9+\\-${variable}]+$`);
       if (!allowedRegex.test(s)) return { valid: false };
 
-      // Reject double signs like "++" or "--" or "+-" or "-+"
-      if (/[+-]{2,}/.test(s) || /[+-]$/.test(s)) return { valid: false };
+      // Reject 3+ signs in a row or a trailing sign
+      if (/[+-]{3,}/.test(s) || /[+-]$/.test(s)) return { valid: false };
+
+      // Collapse valid two-sign pairs (e.g. "20x + ⁻25" -> "20x+-25" -> "20x-25")
+      s = s
+        .replace(/\+-|-\+/g, '-')
+        .replace(/--|\+\+/g, '+');
 
       // Split into signed terms
       const terms = s.match(/[+-]?[^+-]+/g);
@@ -1559,7 +1563,9 @@
         return {
           topicId: 6,
           subtype: 'equation',
+          needsRewrite: false,
           variable,
+          expressionHTML: '',
           leftHTML: `${variable} + ${addNum}`,
           rightHTML: `${total}`,
           plainText: `${variable} + ${addNum} = ${total}`,
@@ -1586,7 +1592,9 @@
         return {
           topicId: 6,
           subtype: 'equation',
+          needsRewrite: false,
           variable,
+          expressionHTML: '',
           leftHTML: `${variable} - ${subNum}`,
           rightHTML: `${total}`,
           plainText: `${variable} - ${subNum} = ${total}`,
@@ -1612,7 +1620,9 @@
         return {
           topicId: 6,
           subtype: 'equation',
+          needsRewrite: false,
           variable,
+          expressionHTML: '',
           leftHTML: `${coeff}${variable}`,
           rightHTML: `${total}`,
           plainText: `${coeff}${variable} = ${total}`,
@@ -1638,7 +1648,9 @@
       return {
         topicId: 6,
         subtype: 'equation',
+        needsRewrite: false,
         variable,
+        expressionHTML: '',
         leftHTML: makeFractionHTML(variable, `${den}`),
         rightHTML: `${xQuot}`,
         plainText: `${variable}/${den} = ${xQuot}`,
@@ -1671,7 +1683,9 @@
         return {
           topicId: 7,
           subtype: 'equation',
+          needsRewrite: false,
           variable,
+          expressionHTML: '',
           leftHTML: `${fmtNum(coeff)}${variable}`,
           rightHTML: `${fmtNum(total)}`,
           plainText: `${fmtNum(coeff)}${variable} = ${fmtNum(total)}`,
@@ -1700,7 +1714,9 @@
         return {
           topicId: 7,
           subtype: 'equation',
+          needsRewrite: false,
           variable,
+          expressionHTML: '',
           leftHTML: makeFractionHTML(variable, `${fmtNum(den)}`),
           rightHTML: `${fmtNum(quot)}`,
           plainText: `${variable}/${fmtNum(den)} = ${fmtNum(quot)}`,
@@ -1721,7 +1737,7 @@
       }
 
       if (opType === 'sub_neg') {
-        // e.g., x - ⁻5 = 8  (subtracting ⁻5 is adding 5, so undo by subtracting 5)
+        // e.g., x - ⁻5 = 8 -> rewrite first as x + 5 = 8, then subtract 5 from both sides
         const subAbs = randInt(3, 11);
         let xVal;
         do {
@@ -1731,9 +1747,15 @@
         return {
           topicId: 7,
           subtype: 'equation',
+          needsRewrite: true,
           variable,
+          expressionHTML: '',
           leftHTML: `${variable} - ${fmtNum(-subAbs)}`,
           rightHTML: `${fmtNum(total)}`,
+          rewrittenLeftHTML: `${variable} + ${subAbs}`,
+          rewrittenTargetCoeff: 1,
+          rewrittenTargetConst: subAbs,
+          rewriteHint: `Use Keep-Change-Flip: keep <span class="font-semibold">${variable}</span>, change <span class="font-semibold">-</span> to <span class="font-semibold">+</span>, and flip <span class="font-semibold">${fmtNum(-subAbs)}</span> to <span class="font-semibold">${subAbs}</span>.`,
           plainText: `${variable} - ${fmtNum(-subAbs)} = ${fmtNum(total)}`,
           correctChoice: `Subtract ${subAbs} from both sides`,
           choices: shuffle([
@@ -1747,11 +1769,11 @@
           answer: xVal,
           checkLeft: `(${fmtNum(xVal)}) - ${fmtNum(-subAbs)}`,
           checkRight: `${fmtNum(total)}`,
-          explanation: `${variable} - ${fmtNum(-subAbs)} is the same as ${variable} + ${subAbs}. Subtract ${subAbs} from both sides to get ${variable} = ${fmtNum(xVal)}.`,
+          explanation: `First rewrite ${variable} - ${fmtNum(-subAbs)} as ${variable} + ${subAbs}. Then subtract ${subAbs} from both sides to get ${variable} = ${fmtNum(xVal)}.`,
         };
       }
 
-      // add_neg: e.g., x + ⁻4 = 6 -> add 4 to both sides
+      // add_neg: e.g., x + ⁻4 = 6 -> rewrite first as x - 4 = 6, then add 4 to both sides
       const addAbs = randInt(3, 11);
       let xVal;
       do {
@@ -1761,9 +1783,15 @@
       return {
         topicId: 7,
         subtype: 'equation',
+        needsRewrite: true,
         variable,
+        expressionHTML: '',
         leftHTML: `${variable} + ${fmtNum(-addAbs)}`,
         rightHTML: `${fmtNum(total)}`,
+        rewrittenLeftHTML: `${variable} - ${addAbs}`,
+        rewrittenTargetCoeff: 1,
+        rewrittenTargetConst: -addAbs,
+        rewriteHint: `Adding a negative is the same as subtracting: rewrite <span class="font-semibold">${variable} + ${fmtNum(-addAbs)}</span> as <span class="font-semibold">${variable} - ${addAbs}</span>.`,
         plainText: `${variable} + ${fmtNum(-addAbs)} = ${fmtNum(total)}`,
         correctChoice: `Add ${addAbs} to both sides`,
         choices: shuffle([
@@ -1772,12 +1800,12 @@
           `Multiply both sides by ${fmtNum(-addAbs)}`,
           `Divide both sides by ${fmtNum(-addAbs)}`,
         ]),
-        stepWorkLeft: `${variable} + ${fmtNum(-addAbs)} + ${addAbs}`,
+        stepWorkLeft: `${variable} - ${addAbs} + ${addAbs}`,
         stepWorkRight: `${fmtNum(total)} + ${addAbs}`,
         answer: xVal,
         checkLeft: `(${fmtNum(xVal)}) + ${fmtNum(-addAbs)}`,
         checkRight: `${fmtNum(total)}`,
-        explanation: `Undo adding ${fmtNum(-addAbs)} by adding ${addAbs} to both sides: ${variable} = ${fmtNum(xVal)}. Check: (${fmtNum(xVal)}) + ${fmtNum(-addAbs)} = ${fmtNum(total)}.`,
+        explanation: `First rewrite ${variable} + ${fmtNum(-addAbs)} as ${variable} - ${addAbs}. Then add ${addAbs} to both sides to get ${variable} = ${fmtNum(xVal)}.`,
       };
     }
 
@@ -1915,12 +1943,6 @@
       return Boolean(data && data.ok);
     }
 
-    async function pushRosterToSheet() {
-      if (!state.sheetUrl) return false;
-      const data = await callSheetApi('saveRoster', { roster: state.roster });
-      return Boolean(data && data.ok);
-    }
-
     async function claimStudentDeviceOnSheet(studentId, deviceId) {
       if (!state.sheetUrl) {
         return { ok: true };
@@ -2025,37 +2047,6 @@
         '        }',
         '      }',
         '      writeRoster_(configSheet, roster2, savedPin2);',
-        '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet) });',
-        '    }',
-        '',
-        '    if (action === "claimDevice") {',
-        '      var roster = readRoster_(configSheet);',
-        '      if (roster.length === 0 && Array.isArray(payload.roster)) {',
-        '        writeRoster_(configSheet, payload.roster);',
-        '        roster = readRoster_(configSheet);',
-        '      }',
-        '      var student = null;',
-        '      for (var i = 0; i < roster.length; i++) {',
-        '        if (roster[i].id === payload.studentId) { student = roster[i]; break; }',
-        '      }',
-        '      if (student && student.claimedDeviceId && student.claimedDeviceId !== payload.deviceId) {',
-        '        return jsonResponse_({ ok: false, reason: "already_claimed", roster: roster });',
-        '      }',
-        '      if (student) {',
-        '        student.claimedDeviceId = payload.deviceId || "";',
-        '        writeRoster_(configSheet, roster);',
-        '      }',
-        '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet) });',
-        '    }',
-        '',
-        '    if (action === "releaseDevice") {',
-        '      var roster2 = readRoster_(configSheet);',
-        '      for (var j = 0; j < roster2.length; j++) {',
-        '        if (roster2[j].id === payload.studentId) {',
-        '          roster2[j].claimedDeviceId = "";',
-        '        }',
-        '      }',
-        '      writeRoster_(configSheet, roster2);',
         '      return jsonResponse_({ ok: true, roster: readRoster_(configSheet) });',
         '    }',
         '',
@@ -2453,13 +2444,71 @@
       const workspace = document.getElementById('workspace-area');
 
       promptEl.textContent = q.prompt;
-      exprEl.innerHTML = q.expressionHTML;
-
-      // TWO-STEP EQUATIONS (Topics 6 & 7)
       if (q.subtype === 'equation') {
-        if (state.step === 1) {
-          promptEl.textContent = 'Step 1 of 2 — What will you do to both sides?';
+        exprEl.classList.add('hidden');
+        exprEl.innerHTML = '';
+      } else {
+        exprEl.classList.remove('hidden');
+        exprEl.innerHTML = q.expressionHTML || '';
+      }
+
+      // ONE-STEP EQUATIONS (Topics 6 & 7: 2 steps normally, or 3 steps when rewriting + ⁻ / - ⁻)
+      if (q.subtype === 'equation') {
+        const totalSteps = q.needsRewrite ? 3 : 2;
+        const chooseOpStep = q.needsRewrite ? 2 : 1;
+        const solveStep = q.needsRewrite ? 3 : 2;
+
+        // Optional Step 1 of 3: Rewrite equation to remove double signs (+ ⁻ or - ⁻)
+        if (q.needsRewrite && state.step === 1) {
+          promptEl.textContent = 'Step 1 of 3 — Rewrite the equation without double signs:';
           workspace.innerHTML = `
+            <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-3 text-xl sm:text-2xl font-semibold text-ink">
+              <div class="eq-align-row">
+                <div class="text-right pr-2">${q.leftHTML}</div>
+                <div class="text-center text-inkMuted">=</div>
+                <div class="text-left pl-2">${q.rightHTML}</div>
+              </div>
+              <div class="eq-align-row pt-1">
+                <div class="text-right pr-1">
+                  <input
+                    id="main-answer-input"
+                    type="text"
+                    inputmode="none"
+                    autocomplete="off"
+                    placeholder="rewrite left side"
+                    class="answer-box-active w-36 sm:w-44 px-3 py-2 rounded-xl bg-white border-2 border-sage text-center text-xl sm:text-2xl font-semibold text-ink focus:outline-none"
+                  />
+                </div>
+                <div class="text-center text-sage-dark">=</div>
+                <div class="text-left pl-2 text-sage-dark">${q.rightHTML}</div>
+              </div>
+            </div>
+            ${renderNumberPad('algebra', q.variable)}
+          `;
+          wireInputEvents(document.getElementById('main-answer-input'));
+          return;
+        }
+
+        // Choose operation on both sides (Step 1 of 2, or Step 2 of 3)
+        if (state.step === chooseOpStep) {
+          promptEl.textContent = `Step ${chooseOpStep} of ${totalSteps} — What will you do to both sides?`;
+          workspace.innerHTML = `
+            <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2 text-2xl sm:text-3xl font-semibold text-ink">
+              <div class="eq-align-row">
+                <div class="text-right pr-2">${q.leftHTML}</div>
+                <div class="text-center text-inkMuted">=</div>
+                <div class="text-left pl-2">${q.rightHTML}</div>
+              </div>
+              ${
+                q.needsRewrite
+                  ? `<div class="eq-align-row text-sage-dark text-xl sm:text-2xl pt-1.5 border-t border-borderSoft/70">
+                      <div class="text-right pr-2">${q.rewrittenLeftHTML}</div>
+                      <div class="text-center">=</div>
+                      <div class="text-left pl-2">${q.rightHTML}</div>
+                    </div>`
+                  : ''
+              }
+            </div>
             <div class="grid grid-cols-1 gap-3">
               ${q.choices
                 .map(
@@ -2481,7 +2530,7 @@
             btn.addEventListener('click', () => {
               const chosen = btn.getAttribute('data-eq-choice');
               if (chosen === q.correctChoice) {
-                state.step = 2;
+                state.step = solveStep;
                 document.getElementById('feedback-area').classList.add('hidden');
                 renderWorkspace();
               } else {
@@ -2499,8 +2548,8 @@
           return;
         }
 
-        // Step 2: Aligned equals signs + numeric input for variable value
-        promptEl.textContent = `Step 2 of 2 — Solve for ${q.variable}:`;
+        // Final Solve Step (Step 2 of 2, or Step 3 of 3): Aligned equals signs + numeric input
+        promptEl.textContent = `Step ${solveStep} of ${totalSteps} — Solve for ${q.variable}:`;
         workspace.innerHTML = `
           <div class="p-4 sm:p-5 rounded-xl bg-canvas border border-borderSoft space-y-2.5 text-xl sm:text-2xl font-semibold text-ink">
             <div class="eq-align-row">
@@ -2508,6 +2557,15 @@
               <div class="text-center text-inkMuted">=</div>
               <div class="text-left pl-2">${q.rightHTML}</div>
             </div>
+            ${
+              q.needsRewrite
+                ? `<div class="eq-align-row text-ink">
+                    <div class="text-right pr-2">${q.rewrittenLeftHTML}</div>
+                    <div class="text-center text-inkMuted">=</div>
+                    <div class="text-left pl-2">${q.rightHTML}</div>
+                  </div>`
+                : ''
+            }
             <div class="eq-align-row text-sage-dark text-lg sm:text-xl">
               <div class="text-right pr-2">${q.stepWorkLeft}</div>
               <div class="text-center">=</div>
@@ -2858,6 +2916,41 @@
         return;
       }
 
+      // 0. One-Step Equation with Integers Step 1: Rewrite double signs (+ ⁻ or - ⁻)
+      if (q.subtype === 'equation' && q.needsRewrite && state.step === 1) {
+        // Also allow if student typed "= rightSide" on a physical keyboard
+        let leftRaw = raw;
+        if (leftRaw.includes('=')) {
+          const parts = leftRaw.split('=');
+          if (parts.length !== 2 || normalizeMinus(parts[1]) !== normalizeMinus(q.rightHTML)) {
+            state.tries += 1;
+            showFeedback('retry', 'Keep the right side equal to ' + q.rightHTML, q.rewriteHint, false, state.tries >= 2);
+            return;
+          }
+          leftRaw = parts[0];
+        }
+        const normLeft = normalizeMinus(leftRaw);
+        if (/\+-|--|\+\+|-\+/.test(normLeft)) {
+          state.tries += 1;
+          showFeedback('retry', 'Rewrite without two signs next to each other:', q.rewriteHint, false, state.tries >= 2);
+          return;
+        }
+        const parsedLeft = parseLinearExpr(leftRaw, q.variable);
+        if (
+          parsedLeft.valid &&
+          parsedLeft.coeff === q.rewrittenTargetCoeff &&
+          parsedLeft.constant === q.rewrittenTargetConst
+        ) {
+          state.step = 2;
+          document.getElementById('feedback-area').classList.add('hidden');
+          renderWorkspace();
+        } else {
+          state.tries += 1;
+          showFeedback('retry', 'Check your rewrite:', q.rewriteHint, false, state.tries >= 2);
+        }
+        return;
+      }
+
       // 1. Keep-Change-Flip Step 1 (e.g., 5 - ⁻3 -> 5 + 3)
       if (q.subtype === 'int_subtract_kcf' && state.step === 1) {
         const cleaned = normalizeMinus(raw).replace(/[()]/g, '');
@@ -2911,13 +3004,13 @@
         }
         return;
       }
-
-      // 3. Numeric final answers (Topic 1, Topic 5 Step 2, Topics 6 & 7 Step 2)
+      // 3. Numeric final answers (Topic 1, Topic 5 Step 2, Topics 6 & 7 final solve step)
+      const isEquationFinalStep = q.subtype === 'equation' && state.step === (q.needsRewrite ? 3 : 2);
       if (
         q.subtype === 'int_eval' ||
         (q.subtype === 'int_subtract_kcf' && state.step === 2) ||
         (q.subtype === 'substitute' && state.step === 2) ||
-        (q.subtype === 'equation' && state.step === 2)
+        isEquationFinalStep
       ) {
         const numStr = normalizeMinus(raw);
         if (!/^[+-]?\d+$/.test(numStr)) {
@@ -2997,6 +3090,7 @@
 
     function completeCurrentQuestion(inputEl) {
       const q = state.currentQuestion;
+      const studentRaw = inputEl ? inputEl.value.trim() : '';
       state.questionCompleted = true;
       if (inputEl) {
         inputEl.disabled = true;
@@ -3025,7 +3119,11 @@
           </div>
         `;
       } else {
-        extraHTML = `<p class="mt-1.5 text-sm sm:text-base text-ink">${q.explanation}</p>`;
+        const usedPlusNeg = q.subtype !== 'int_eval' && q.answerDisplay && /\+\s*[⁻-]/.test(studentRaw);
+        const aliasNote = usedPlusNeg
+          ? `<p class="mt-1.5 text-sm sm:text-base text-emeraldCalm-text font-medium">This is correct, though it is better to write it with a minus sign: <span class="font-semibold">${q.answerDisplay}</span>.</p>`
+          : '';
+        extraHTML = `${aliasNote}<p class="mt-1.5 text-sm sm:text-base text-ink">${q.explanation}</p>`;
       }
 
       showFeedback('success', 'Nice work! That’s right.', extraHTML, true, false);
