@@ -1286,19 +1286,34 @@
         '  var attRows = attemptsSheet.getDataRange().getValues();',
         '  var attemptsOut = [];',
         '  for (var a = 1; a < attRows.length; a++) {',
-        '    if (!attRows[a][2]) continue;',
-        '    attemptsOut.push({',
-        '      id: String(attRows[a][0] || ("row_" + a)),',
-        '      timestamp: String(attRows[a][1] || ""),',
-        '      studentId: String(attRows[a][2] || ""),',
-        '      studentName: String(attRows[a][3] || ""),',
-        '      topicId: String(attRows[a][4] || ""),',
-        '      topicTitle: String(attRows[a][5] || ""),',
-        '      questionText: String(attRows[a][6] || ""),',
-        '      answerGiven: String(attRows[a][7] || ""),',
-        '      firstTryCorrect: String(attRows[a][8]).toUpperCase() === "TRUE",',
-        '      subtopic: String(attRows[a][9] || "")',
-        '    });',
+        '    var isLegacy8 = String(attRows[a][1] || "").indexOf("st_") === 0;',
+        '    if (isLegacy8) {',
+        '      attemptsOut.push({',
+        '        id: "legacy_" + a + "_" + String(attRows[a][0] || ""),',
+        '        timestamp: String(attRows[a][0] || ""),',
+        '        studentId: String(attRows[a][1] || ""),',
+        '        studentName: String(attRows[a][2] || ""),',
+        '        topicId: String(attRows[a][3] || ""),',
+        '        topicTitle: String(attRows[a][4] || ""),',
+        '        questionText: String(attRows[a][5] || ""),',
+        '        answerGiven: "",',
+        '        firstTryCorrect: String(attRows[a][6]).toUpperCase() === "TRUE",',
+        '        subtopic: ""',
+        '      });',
+        '    } else if (attRows[a][2]) {',
+        '      attemptsOut.push({',
+        '        id: String(attRows[a][0] || ("row_" + a)),',
+        '        timestamp: String(attRows[a][1] || ""),',
+        '        studentId: String(attRows[a][2] || ""),',
+        '        studentName: String(attRows[a][3] || ""),',
+        '        topicId: String(attRows[a][4] || ""),',
+        '        topicTitle: String(attRows[a][5] || ""),',
+        '        questionText: String(attRows[a][6] || ""),',
+        '        answerGiven: String(attRows[a][7] || ""),',
+        '        firstTryCorrect: String(attRows[a][8]).toUpperCase() === "TRUE",',
+        '        subtopic: String(attRows[a][9] || "")',
+        '      });',
+        '    }',
         '  }',
         '',
         '  return jsonResponse({ ok: true, roster: rosterOut, teacherPasscode: teacherPinOut, attempts: attemptsOut });',
@@ -1376,10 +1391,43 @@
         state.teacherPasscode = String(data.teacherPasscode).trim();
       }
       if (Array.isArray(data.attempts)) {
-        // Merge remote attempts with any unsynced local attempts by id
+        // Normalize and merge both legacy 8-column and newer 10-column sheet rows
         const mapById = new Map();
-        data.attempts.forEach((a) => {
-          if (a && a.id) mapById.set(a.id, a);
+        data.attempts.forEach((rawAtt, idx) => {
+          if (!rawAtt) return;
+          let stId = String(rawAtt.studentId || '').trim();
+          let stName = String(rawAtt.studentName || '').trim();
+          let qText = String(rawAtt.questionText || '').trim();
+          let ansGiven = String(rawAtt.answerGiven || '').trim();
+          let firstTry = Boolean(rawAtt.firstTryCorrect);
+
+          // Automatically map rows that used the earlier 8-column layout
+          if (stId && !stId.startsWith('st_')) {
+            const byName = state.roster.find(
+              (s) => s.name.toLowerCase() === stId.toLowerCase()
+            );
+            if (byName) {
+              stName = byName.name;
+              stId = byName.id;
+              qText = String(rawAtt.topicTitle || '');
+              firstTry = String(rawAtt.questionText || '').toUpperCase() === 'TRUE';
+              ansGiven = '';
+            }
+          }
+
+          if (!stId) return;
+          const normId =
+            rawAtt.id ||
+            `att_${rawAtt.timestamp || idx}_${stId}_${qText}`;
+          mapById.set(normId, {
+            ...rawAtt,
+            id: normId,
+            studentId: stId,
+            studentName: stName,
+            questionText: qText,
+            answerGiven: ansGiven,
+            firstTryCorrect: firstTry,
+          });
         });
         state.attempts.forEach((a) => {
           if (a && a.id && !mapById.has(a.id)) {
