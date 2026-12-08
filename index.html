@@ -1107,6 +1107,7 @@
       currentQuestion: null,
       stepState: 0,
       firstTryFlag: true,
+      triesUsed: 1,
       inputCaretPos: 0,
       recentQuestions: {},
       subtopicWatch: {},
@@ -1204,8 +1205,11 @@
         '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
         '  var configSheet = ss.getSheetByName("Config") || ss.insertSheet("Config");',
         '  var attemptsSheet = ss.getSheetByName("Attempts") || ss.insertSheet("Attempts");',
+        '  var expectedHeaders = ["timestamp","studentId","studentName","topicId","topicTitle","questionText","firstTryCorrect","triesUsed","answerGiven","subtopic","id"];',
         '  if (attemptsSheet.getLastRow() === 0) {',
-        '    attemptsSheet.appendRow(["id","timestamp","studentId","studentName","topicId","topicTitle","questionText","answerGiven","firstTryCorrect","subtopic"]);',
+        '    attemptsSheet.appendRow(expectedHeaders);',
+        '  } else if (attemptsSheet.getLastRow() === 1 && String(attemptsSheet.getRange(1, 1).getValue() || "").trim() !== "timestamp") {',
+        '    attemptsSheet.getRange(1, 1, 1, expectedHeaders.length).setValues([expectedHeaders]);',
         '  }',
         '  var params = (e && e.parameter) ? e.parameter : {};',
         '  var action = params.action || "sync_all";',
@@ -1250,16 +1254,17 @@
         '    var att = JSON.parse(params.attempt || "{}");',
         '    if (att && att.studentId && att.studentId !== "st_test") {',
         '      attemptsSheet.appendRow([',
-        '        att.id || ("att_" + new Date().getTime()),',
         '        att.timestamp || new Date().toISOString(),',
         '        att.studentId,',
         '        att.studentName || "",',
         '        att.topicId || "",',
         '        att.topicTitle || "",',
         '        att.questionText || "",',
-        '        att.answerGiven || "",',
         '        att.firstTryCorrect ? "TRUE" : "FALSE",',
-        '        att.subtopic || ""',
+        '        att.triesUsed || 1,',
+        '        att.answerGiven || "",',
+        '        att.subtopic || "",',
+        '        att.id || ("att_" + new Date().getTime())',
         '      ]);',
         '      SpreadsheetApp.flush();',
         '    }',
@@ -1286,23 +1291,10 @@
         '  var attRows = attemptsSheet.getDataRange().getValues();',
         '  var attemptsOut = [];',
         '  for (var a = 1; a < attRows.length; a++) {',
-        '    var isLegacy8 = String(attRows[a][1] || "").indexOf("st_") === 0;',
-        '    if (isLegacy8) {',
+        '    var isShiftedIdFirst = String(attRows[a][0] || "").indexOf("att_") === 0;',
+        '    if (isShiftedIdFirst && attRows[a][2]) {',
         '      attemptsOut.push({',
-        '        id: "legacy_" + a + "_" + String(attRows[a][0] || ""),',
-        '        timestamp: String(attRows[a][0] || ""),',
-        '        studentId: String(attRows[a][1] || ""),',
-        '        studentName: String(attRows[a][2] || ""),',
-        '        topicId: String(attRows[a][3] || ""),',
-        '        topicTitle: String(attRows[a][4] || ""),',
-        '        questionText: String(attRows[a][5] || ""),',
-        '        answerGiven: "",',
-        '        firstTryCorrect: String(attRows[a][6]).toUpperCase() === "TRUE",',
-        '        subtopic: ""',
-        '      });',
-        '    } else if (attRows[a][2]) {',
-        '      attemptsOut.push({',
-        '        id: String(attRows[a][0] || ("row_" + a)),',
+        '        id: String(attRows[a][0]),',
         '        timestamp: String(attRows[a][1] || ""),',
         '        studentId: String(attRows[a][2] || ""),',
         '        studentName: String(attRows[a][3] || ""),',
@@ -1311,6 +1303,21 @@
         '        questionText: String(attRows[a][6] || ""),',
         '        answerGiven: String(attRows[a][7] || ""),',
         '        firstTryCorrect: String(attRows[a][8]).toUpperCase() === "TRUE",',
+        '        triesUsed: Number(attRows[a][9] || 1),',
+        '        subtopic: String(attRows[a][10] || "")',
+        '      });',
+        '    } else if (attRows[a][1]) {',
+        '      attemptsOut.push({',
+        '        id: String(attRows[a][10] || ("row_" + a + "_" + String(attRows[a][0] || ""))),',
+        '        timestamp: String(attRows[a][0] || ""),',
+        '        studentId: String(attRows[a][1] || ""),',
+        '        studentName: String(attRows[a][2] || ""),',
+        '        topicId: String(attRows[a][3] || ""),',
+        '        topicTitle: String(attRows[a][4] || ""),',
+        '        questionText: String(attRows[a][5] || ""),',
+        '        firstTryCorrect: String(attRows[a][6]).toUpperCase() === "TRUE",',
+        '        triesUsed: Number(attRows[a][7] || 1),',
+        '        answerGiven: String(attRows[a][8] || ""),',
         '        subtopic: String(attRows[a][9] || "")',
         '      });',
         '    }',
@@ -3122,6 +3129,7 @@
       state.currentQuestion = generateQuestionForTopic(state.currentTopic.id);
       state.stepState = 0;
       state.firstTryFlag = true;
+      state.triesUsed = 1;
       state.inputCaretPos = 0;
 
       renderProgressDots();
@@ -3473,6 +3481,7 @@
         renderWorkspace();
       } else {
         state.firstTryFlag = false;
+        state.triesUsed += 1;
         markSubtopicWatch(q.subtopic, true);
         showFeedback(
           false,
@@ -3538,6 +3547,7 @@
 
       if (!isCorrect) {
         state.firstTryFlag = false;
+        state.triesUsed += 1;
         markSubtopicWatch(q.subtopic, true);
         showFeedback(false, 'Not quite — try again', step.hint, q.subtopic);
         return;
@@ -3642,6 +3652,7 @@
         questionText: state.currentQuestion.questionText,
         answerGiven: toRaisedMinus(answerGiven),
         firstTryCorrect: Boolean(firstTryCorrect),
+        triesUsed: state.triesUsed || 1,
         subtopic: state.currentQuestion.subtopic || '',
       };
       state.attempts.push(attemptObj);
