@@ -685,19 +685,18 @@
           <div class="p-5 sm:p-6 bg-canvas/60 border-t border-borderSoft flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div>
               <label for="input-teacher-passcode" class="block text-sm font-semibold text-ink mb-1">
-                Teacher 4-Digit Passcode
+                Teacher Passcode (Letters &amp; Numbers)
               </label>
               <p class="text-xs text-inkMuted mb-2">
-                Change <code class="text-ink">1234</code> to your own secret 4-digit PIN and click <strong>Save Roster</strong> above. It saves to your private Google Sheet so your new PIN works on every laptop automatically.
+                Change <code class="text-ink">1234</code> to your own secret passcode (4–20 letters or numbers) and click <strong>Save Roster</strong> above. It saves to your private Google Sheet so your new passcode works on every laptop automatically.
               </p>
               <div class="flex items-center gap-2.5">
                 <input
                   id="input-teacher-passcode"
                   type="text"
-                  inputmode="numeric"
-                  maxlength="4"
+                  maxlength="20"
                   placeholder="1234"
-                  class="w-32 px-3.5 py-2 rounded-xl bg-white border border-borderSoft text-ink text-base font-semibold tracking-widest text-center focus:outline-none focus:border-sage"
+                  class="w-48 px-3.5 py-2 rounded-xl bg-white border border-borderSoft text-ink text-base font-semibold tracking-wider text-center focus:outline-none focus:border-sage"
                 />
               </div>
             </div>
@@ -887,15 +886,14 @@
     <div class="calm-card rounded-2xl p-6 sm:p-7 w-full max-w-sm text-center animate-gentle-in">
       <h2 class="text-xl font-semibold text-ink mb-1">Teacher View</h2>
       <p class="text-sm text-inkMuted mb-4">
-        Enter your 4-digit passcode <span class="text-xs">(Default: 1234)</span>
+        Enter your teacher passcode <span class="text-xs">(Default: 1234)</span>
       </p>
       <input
         id="input-modal-passcode"
         type="password"
-        inputmode="numeric"
-        maxlength="4"
-        placeholder="••••"
-        class="w-40 mx-auto block px-4 py-3 rounded-xl bg-canvas border-2 border-borderSoft text-center text-2xl font-semibold tracking-[0.35em] text-ink focus:outline-none focus:border-sage focus:bg-white mb-3"
+        maxlength="20"
+        placeholder="Passcode"
+        class="w-56 mx-auto block px-4 py-3 rounded-xl bg-canvas border-2 border-borderSoft text-center text-xl font-semibold tracking-widest text-ink focus:outline-none focus:border-sage focus:bg-white mb-3"
       />
       <p id="passcode-error-msg" class="hidden text-sm text-terracotta-text font-medium mb-3">
         Incorrect passcode. Try again (default is 1234).
@@ -953,9 +951,10 @@
       ATTEMPTS: 'math8_attempts_v2',
       PAIRED_STUDENT_ID: 'math8_paired_student_id_v1',
       DEVICE_UUID: 'math8_device_uuid_v1',
+      RECENT_QUESTIONS: 'math8_recent_questions_v1',
+      SUBTOPIC_WATCH: 'math8_subtopic_watch_v1',
     };
 
-    // Privacy-safe placeholder roster (real names live in the teacher's private Google Sheet)
     const DEFAULT_ROSTER = [
       { id: 'st_1', name: 'Student 1', code: '2418', claimedDeviceId: '' },
       { id: 'st_2', name: 'Student 2', code: '3951', claimedDeviceId: '' },
@@ -982,8 +981,8 @@
       {
         id: 'integers',
         number: 1,
-        title: 'Integer addition & subtraction',
-        shortDesc: 'Add and subtract positive and negative integers step by step.',
+        title: 'Integer, fraction & decimal (+ and −)',
+        shortDesc: 'Add and subtract positive and negative integers, fractions, and decimals.',
         rule: 'Same signs: add and keep the sign. Different signs: subtract and keep the sign of the bigger number. For subtraction, Keep–Change–Flip first.',
       },
       {
@@ -999,7 +998,7 @@
         number: 3,
         title: 'Distribute to clear parentheses',
         shortDesc: 'Multiply the outside number by every term inside the parentheses.',
-        rule: 'Multiply the outside number by BOTH terms inside the parentheses. Watch negative signs carefully.',
+        rule: 'Multiply the outside number by BOTH terms inside the parentheses. Watch negative signs, fractions, and decimals carefully.',
       },
       {
         id: 'dist_combine',
@@ -1019,7 +1018,7 @@
         id: 'one_step_mul_div',
         number: 6,
         title: 'One-step equations (× and ÷)',
-        shortDesc: 'Undo multiplication or division on both sides with friendly numbers.',
+        shortDesc: 'Undo multiplication or division on both sides (whole numbers, fractions & decimals).',
         rule: 'Undo multiplication with division (or division with multiplication) on BOTH sides, and check in parentheses.',
       },
       {
@@ -1077,6 +1076,8 @@
       inputCaretPos: null,
       teacherTab: 'progress',
       sheetConnected: false,
+      recentQuestionsByTopic: {},
+      subtopicWatchlist: {},
     };
 
     function loadLocalState() {
@@ -1094,7 +1095,7 @@
           }
         }
         const savedPass = localStorage.getItem(STORAGE_KEYS.PASSCODE);
-        if (savedPass && /^\d{4}$/.test(savedPass)) {
+        if (savedPass && /^[a-zA-Z0-9]{4,20}$/.test(savedPass)) {
           state.teacherPasscode = savedPass;
         }
         const savedSheet = localStorage.getItem(STORAGE_KEYS.SHEET_URL);
@@ -1114,6 +1115,20 @@
         if (savedPaired) {
           state.pairedStudentId = savedPaired;
         }
+        const savedRecent = localStorage.getItem(STORAGE_KEYS.RECENT_QUESTIONS);
+        if (savedRecent) {
+          const parsedRecent = JSON.parse(savedRecent);
+          if (parsedRecent && typeof parsedRecent === 'object') {
+            state.recentQuestionsByTopic = parsedRecent;
+          }
+        }
+        const savedWatch = localStorage.getItem(STORAGE_KEYS.SUBTOPIC_WATCH);
+        if (savedWatch) {
+          const parsedWatch = JSON.parse(savedWatch);
+          if (parsedWatch && typeof parsedWatch === 'object') {
+            state.subtopicWatchlist = parsedWatch;
+          }
+        }
       } catch (e) {
         console.warn('Could not read local storage:', e);
       }
@@ -1126,6 +1141,8 @@
         localStorage.setItem(STORAGE_KEYS.SHEET_URL, state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL);
         localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(state.attempts));
         localStorage.setItem(STORAGE_KEYS.PAIRED_STUDENT_ID, state.pairedStudentId || '');
+        localStorage.setItem(STORAGE_KEYS.RECENT_QUESTIONS, JSON.stringify(state.recentQuestionsByTopic));
+        localStorage.setItem(STORAGE_KEYS.SUBTOPIC_WATCH, JSON.stringify(state.subtopicWatchlist));
       } catch (e) {
         console.warn('Could not write local storage:', e);
       }
@@ -1152,23 +1169,50 @@
     // 3. MATH FORMATTING & PARSING HELPERS
     // =========================================================
     function fmtNum(n) {
-      if (n < 0) {
-        return `${RAISED_MINUS}${Math.abs(n)}`;
+      const rounded = Math.round(n * 10000) / 10000;
+      if (rounded < 0) {
+        return `${RAISED_MINUS}${Math.abs(rounded)}`;
       }
-      return String(n);
+      return String(rounded);
+    }
+
+    function fmtFrac(num, den) {
+      if (den < 0) {
+        num = -num;
+        den = -den;
+      }
+      const g = gcd(Math.abs(num), Math.abs(den));
+      const sNum = num / g;
+      const sDen = den / g;
+      if (sDen === 1) return fmtNum(sNum);
+      if (sNum < 0) {
+        return `${RAISED_MINUS}${Math.abs(sNum)}/${sDen}`;
+      }
+      return `${sNum}/${sDen}`;
+    }
+
+    function gcd(a, b) {
+      a = Math.round(Math.abs(a));
+      b = Math.round(Math.abs(b));
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
     }
 
     function fmtParenNum(n) {
       return `(${fmtNum(n)})`;
     }
 
-    function renderStackedFraction(numStr, denStr) {
-      return `<span class="math-fraction"><span class="math-fraction-num">${numStr}</span><span class="math-fraction-den">${denStr}</span></span>`;
+    function renderStackedFraction(numHtml, denHtml) {
+      return `<span class="math-fraction"><span class="math-fraction-num">${numHtml}</span><span class="math-fraction-den">${denHtml}</span></span>`;
     }
 
     function renderAlignedEquation(lines) {
       return `
-        <div class="rounded-xl bg-canvas border border-borderSoft px-4 py-4 sm:px-6 sm:py-5 text-xl sm:text-2xl font-semibold text-ink space-y-2.5 max-w-md mx-auto">
+        <div class="inline-block mx-auto text-2xl sm:text-3xl font-semibold text-ink space-y-1.5 py-1">
           ${lines
             .map(
               (line) => `
@@ -1183,14 +1227,46 @@
       `;
     }
 
-    // Parse a signed integer typed with raised minus (⁻5), standard minus (-5), or unicode minus (−5)
-    function parseSignedInteger(rawStr) {
+    // Parse a signed integer, decimal, or fraction (e.g. "⁻5", "0.5", "3/4", "⁻1 1/2")
+    function parseSignedNumber(rawStr) {
       if (!rawStr) return null;
       let cleaned = String(rawStr).trim();
       cleaned = cleaned.replace(/[\u207B\u2212\u2013\u2014]/g, '-');
-      if (!/^[+-]?\d+$/.test(cleaned)) return null;
-      const val = parseInt(cleaned, 10);
-      return Number.isNaN(val) ? null : val;
+      if (!cleaned) return null;
+
+      // Mixed number: e.g. "-1 1/2" or "2 3/4"
+      const mixedMatch = cleaned.match(/^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+      if (mixedMatch) {
+        const whole = parseInt(mixedMatch[1], 10);
+        const num = parseInt(mixedMatch[2], 10);
+        const den = parseInt(mixedMatch[3], 10);
+        if (den === 0) return null;
+        const sign = mixedMatch[1].startsWith('-') ? -1 : 1;
+        return sign * (Math.abs(whole) + num / den);
+      }
+
+      // Simple fraction: e.g. "-3/4" or "1/2"
+      const fracMatch = cleaned.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
+      if (fracMatch) {
+        const num = parseInt(fracMatch[1], 10);
+        const den = parseInt(fracMatch[2], 10);
+        if (den === 0) return null;
+        return num / den;
+      }
+
+      // Integer or decimal: e.g. "5", "-3", "0.5", "-2.25", ".5"
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(cleaned)) {
+        const val = parseFloat(cleaned);
+        return Number.isNaN(val) ? null : val;
+      }
+
+      return null;
+    }
+
+    function numbersApproximatelyEqual(a, b) {
+      if (typeof a !== 'number' || typeof b !== 'number') return false;
+      if (Number.isNaN(a) || Number.isNaN(b)) return false;
+      return Math.abs(a - b) < 1e-5;
     }
 
     // Normalize minus symbols in algebraic expressions
@@ -1200,14 +1276,14 @@
         .replace(/\s+/g, '');
     }
 
-    // Parse linear expression a*v + b (accepts forms like "20x - 25", "20x + ⁻25", "-25 + 20x", "x + 4", "-x - 3")
+    // Parse linear expression a*v + b (accepts integers, decimals, fractions, "+ ⁻", any term order)
     function parseLinearExpression(rawStr, variable) {
       if (!rawStr) return null;
       const compact = normalizeExpressionSigns(rawStr);
       if (!compact) return null;
 
-      // Ensure only valid characters appear (digits, +, -, and the target variable)
-      const allowedRegex = new RegExp(`^[0-9+\\-${variable}]+$`);
+      // Ensure only valid characters appear (digits, +, -, ., /, and the target variable)
+      const allowedRegex = new RegExp(`^[0-9+\\-./${variable}]+$`);
       if (!allowedRegex.test(compact)) return null;
 
       // Detect if student wrote "+ -" or "+ ⁻" notation (e.g., "20x + ⁻25")
@@ -1233,34 +1309,41 @@
             coeff += 1;
           } else if (cStr === '-') {
             coeff -= 1;
-          } else if (/^[+-]?\d+$/.test(cStr)) {
-            coeff += parseInt(cStr, 10);
           } else {
-            return null;
+            const parsedCoeff = parseSignedNumber(cStr);
+            if (parsedCoeff === null) return null;
+            coeff += parsedCoeff;
           }
         } else {
-          if (!/^[+-]?\d+$/.test(term)) return null;
-          constant += parseInt(term, 10);
+          const parsedConst = parseSignedNumber(term);
+          if (parsedConst === null) return null;
+          constant += parsedConst;
         }
       }
 
-      return { coeff, constant, usedPlusNegative };
+      return {
+        coeff: Math.round(coeff * 10000) / 10000,
+        constant: Math.round(constant * 10000) / 10000,
+        usedPlusNegative,
+      };
     }
 
     function formatCanonicalLinear(coeff, constant, variable) {
+      const cRound = Math.round(coeff * 10000) / 10000;
+      const kRound = Math.round(constant * 10000) / 10000;
       const parts = [];
-      if (coeff !== 0) {
-        if (coeff === 1) parts.push(variable);
-        else if (coeff === -1) parts.push(`${RAISED_MINUS}${variable}`);
-        else parts.push(`${fmtNum(coeff)}${variable}`);
+      if (Math.abs(cRound) > 1e-6) {
+        if (Math.abs(cRound - 1) < 1e-6) parts.push(variable);
+        else if (Math.abs(cRound + 1) < 1e-6) parts.push(`${RAISED_MINUS}${variable}`);
+        else parts.push(`${fmtNum(cRound)}${variable}`);
       }
-      if (constant !== 0) {
+      if (Math.abs(kRound) > 1e-6) {
         if (parts.length === 0) {
-          parts.push(fmtNum(constant));
-        } else if (constant > 0) {
-          parts.push(`+ ${constant}`);
+          parts.push(fmtNum(kRound));
+        } else if (kRound > 0) {
+          parts.push(`+ ${fmtNum(kRound)}`);
         } else {
-          parts.push(`- ${Math.abs(constant)}`);
+          parts.push(`- ${fmtNum(Math.abs(kRound))}`);
         }
       }
       if (parts.length === 0) return '0';
@@ -1273,7 +1356,7 @@
       const sides = String(rawStr).split('=');
       if (sides.length !== 2) return null;
       const leftParsed = parseLinearExpression(sides[0], variable);
-      const rightVal = parseSignedInteger(sides[1]);
+      const rightVal = parseSignedNumber(sides[1]);
       if (!leftParsed || rightVal === null) return null;
       return {
         coeff: leftParsed.coeff,
@@ -1284,10 +1367,44 @@
     }
 
     // =========================================================
-    // 4. FRIENDLY QUESTION GENERATORS (ALL 8 TOPICS)
+    // 4. PROCEDURAL QUESTION GENERATORS (NON-REPEATING + FRACTIONS/DECIMALS)
     // =========================================================
     function randChoice(arr) {
       return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function randNonZeroInt(min, max) {
+      let n = 0;
+      while (n === 0) {
+        n = randInt(min, max);
+      }
+      return n;
+    }
+
+    // Generate a question that hasn't appeared recently in this topic
+    function generateUniqueQuestion(topicId) {
+      const recentList = state.recentQuestionsByTopic[topicId] || [];
+      let chosen = null;
+
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const candidate = generateQuestion(topicId);
+        if (!recentList.includes(candidate.plainText)) {
+          chosen = candidate;
+          break;
+        }
+        chosen = candidate;
+      }
+
+      if (chosen) {
+        const updatedRecent = [...recentList, chosen.plainText].slice(-30);
+        state.recentQuestionsByTopic[topicId] = updatedRecent;
+        saveLocalState();
+      }
+      return chosen;
     }
 
     function generateQuestion(topicId) {
@@ -1313,22 +1430,95 @@
       }
     }
 
-    // TOPIC 1: Integer addition & subtraction
+    // TOPIC 1: Signed Numbers (Integers, Fractions & Decimals + and −)
     function generateIntegerQuestion() {
+      const modeRoll = Math.random();
+
+      // ~35% Signed fractions or decimals
+      if (modeRoll < 0.35) {
+        const useFraction = Math.random() < 0.55;
+        if (useFraction) {
+          const fracPool = [
+            { aNum: -1, aDen: 2, bNum: 3, bDen: 4, op: '+', ansNum: 1, ansDen: 4, hint: 'Rewrite ⁻1/2 as ⁻2/4 first. Different signs: 3/4 − 2/4 = 1/4.' },
+            { aNum: -3, aDen: 4, bNum: -1, bDen: 4, op: '+', ansNum: -1, ansDen: 1, hint: 'Same negative signs: add 3/4 + 1/4 = 4/4 = 1, and keep the negative sign (⁻1).' },
+            { aNum: 1, aDen: 3, bNum: -2, bDen: 3, op: '+', ansNum: -1, ansDen: 3, hint: 'Different signs: subtract 2/3 − 1/3 = 1/3 and keep the negative sign.' },
+            { aNum: -2, aDen: 5, bNum: 4, bDen: 5, op: '+', ansNum: 2, ansDen: 5, hint: 'Different signs: 4/5 − 2/5 = 2/5.' },
+            { aNum: 1, aDen: 4, bNum: 3, bDen: 4, op: '-', ansNum: -1, ansDen: 2, hint: 'Keep–Change–Flip: 1/4 + ⁻3/4 = ⁻2/4 = ⁻1/2.' },
+            { aNum: -1, aDen: 2, bNum: -1, bDen: 4, op: '-', ansNum: -1, ansDen: 4, hint: 'Keep–Change–Flip: ⁻1/2 + 1/4 = ⁻2/4 + 1/4 = ⁻1/4.' },
+            { aNum: -3, aDen: 5, bNum: 1, bDen: 5, op: '-', ansNum: -4, ansDen: 5, hint: 'Keep–Change–Flip: ⁻3/5 + ⁻1/5 = ⁻4/5.' },
+            { aNum: 2, aDen: 3, bNum: -1, bDen: 3, op: '-', ansNum: 1, ansDen: 1, hint: 'Keep–Change–Flip: 2/3 + 1/3 = 3/3 = 1.' },
+            { aNum: -5, aDen: 6, bNum: 1, bDen: 6, op: '+', ansNum: -2, ansDen: 3, hint: 'Different signs: 5/6 − 1/6 = 4/6 = 2/3, keep negative (⁻2/3).' },
+            { aNum: 3, aDen: 8, bNum: -5, bDen: 8, op: '+', ansNum: -1, ansDen: 4, hint: 'Different signs: 5/8 − 3/8 = 2/8 = 1/4, keep negative (⁻1/4).' },
+          ];
+          const item = randChoice(fracPool);
+          const aStr = fmtFrac(item.aNum, item.aDen);
+          const bStr = fmtFrac(item.bNum, item.bDen);
+          const expr = `${aStr} ${item.op} ${bStr}`;
+          const ansVal = item.ansNum / item.ansDen;
+          const ansDisplay = fmtFrac(item.ansNum, item.ansDen);
+          return {
+            topicId: 'integers',
+            subtopic: 'Signed fractions & decimals',
+            plainText: expr,
+            prompt: item.op === '+' ? 'Find the sum (fraction or decimal):' : 'Find the difference (fraction or decimal):',
+            expressionHtml: expr,
+            steps: [
+              {
+                type: 'numeric',
+                label: 'Answer:',
+                answer: ansVal,
+                preferredDisplay: ansDisplay,
+                hint: item.hint,
+              },
+            ],
+          };
+        } else {
+          // Signed decimals
+          const decPairs = [
+            [-3.5, 1.2, '+'],
+            [-4.5, -2.5, '+'],
+            [2.4, -5.9, '+'],
+            [-6.2, 3.7, '+'],
+            [-1.5, 4.25, '+'],
+            [3.5, -1.5, '-'],
+            [-2.5, 3.5, '-'],
+            [-4.2, -1.8, '-'],
+            [1.25, 3.75, '-'],
+            [-5.5, -2.25, '-'],
+          ];
+          const [a, b, op] = randChoice(decPairs);
+          const ans = op === '+' ? Math.round((a + b) * 1000) / 1000 : Math.round((a - b) * 1000) / 1000;
+          const expr = `${fmtNum(a)} ${op} ${fmtNum(b)}`;
+          return {
+            topicId: 'integers',
+            subtopic: 'Signed fractions & decimals',
+            plainText: expr,
+            prompt: op === '+' ? 'Find the sum:' : 'Find the difference:',
+            expressionHtml: expr,
+            steps: [
+              {
+                type: 'numeric',
+                label: 'Answer:',
+                answer: ans,
+                hint:
+                  op === '-'
+                    ? `Use Keep–Change–Flip first: ${fmtNum(a)} + ${fmtNum(-b)}, then line up the decimal points.`
+                    : `Line up the decimal points and use your integer sign rules.`,
+              },
+            ],
+          };
+        }
+      }
+
+      // Procedural signed integers (hundreds of unique combinations!)
       const isSub = Math.random() < 0.5;
-      const pairs = [
-        [-8, 5],
-        [-9, -4],
-        [6, -11],
-        [-7, -6],
-        [-12, 8],
-        [4, -9],
-        [-5, 11],
-        [-10, -3],
-        [7, -12],
-        [-6, 9],
-      ];
-      const [a, b] = randChoice(pairs);
+      let a = randNonZeroInt(-18, 18);
+      let b = randNonZeroInt(-18, 18);
+      // Ensure at least one number is negative so it practices integer sign rules
+      if (a > 0 && b > 0) {
+        if (Math.random() < 0.5) a = -a;
+        else b = -b;
+      }
 
       if (!isSub) {
         const ans = a + b;
@@ -1339,10 +1529,10 @@
           : `Different signs: subtract ${Math.max(Math.abs(a), Math.abs(b))} − ${Math.min(Math.abs(a), Math.abs(b))}, and keep the sign of ${Math.abs(a) > Math.abs(b) ? fmtNum(a) : fmtNum(b)}.`;
         return {
           topicId: 'integers',
+          subtopic: sameSign ? 'Adding same-sign integers' : 'Adding opposite-sign integers',
           plainText: expr,
           prompt: 'Find the sum:',
           expressionHtml: expr,
-          keypadMode: 'numeric',
           steps: [
             {
               type: 'numeric',
@@ -1375,10 +1565,10 @@
 
         return {
           topicId: 'integers',
+          subtopic: 'Subtracting integers (Keep–Change–Flip)',
           plainText: expr,
           prompt: 'Subtract using Keep–Change–Flip:',
           expressionHtml: expr,
-          keypadMode: 'numeric',
           steps: [
             {
               type: 'choice',
@@ -1398,301 +1588,407 @@
       }
     }
 
-    // TOPIC 2: Combine like terms
+    // TOPIC 2: Combine like terms (procedural + decimals/fractions)
     function generateCombineLikeQuestion() {
-      const bank = [
-        { expr: '8m + 7 + 2m - 4', variable: 'm', coeff: 10, constant: 3 },
-        { expr: '5x + 3 - 2x + 6', variable: 'x', coeff: 3, constant: 9 },
-        { expr: '4a - 7 + 3a + 2', variable: 'a', coeff: 7, constant: -5 },
-        { expr: '6y + 2 + y - 5', variable: 'y', coeff: 7, constant: -3 },
-        { expr: '9x - 4 - 3x + 8', variable: 'x', coeff: 6, constant: 4 },
-        { expr: '3m + 8 - 5m - 2', variable: 'm', coeff: -2, constant: 6 },
-        { expr: '7x - 3 + 2x - 6', variable: 'x', coeff: 9, constant: -9 },
-        { expr: '2a + 9 + 4a - 5', variable: 'a', coeff: 6, constant: 4 },
-      ];
-      const item = randChoice(bank);
-      const canonical = formatCanonicalLinear(item.coeff, item.constant, item.variable);
+      const vars = ['x', 'y', 'm', 'a', 'n', 'p'];
+      const v = randChoice(vars);
+
+      // ~30% Decimal or fraction coefficients/constants
+      if (Math.random() < 0.3) {
+        const decFracBank = [
+          { expr: `2.5${v} + 3 + 1.5${v} - 1`, coeff: 4, constant: 2 },
+          { expr: `3.5${v} + 1.5 - ${v} + 2.5`, coeff: 2.5, constant: 4 },
+          { expr: `4.2${v} - 1.5 + 1.8${v} + 4`, coeff: 6, constant: 2.5 },
+          { expr: `1.5${v} + 6 - 0.5${v} - 2.5`, coeff: 1, constant: 3.5 },
+          { expr: `1/2${v} + 4 + 1/2${v} - 1`, coeff: 1, constant: 3 },
+          { expr: `3/4${v} + 5 - 1/4${v} - 2`, coeff: 0.5, constant: 3 },
+          { expr: `2/3${v} + 3 + 1/3${v} - 7`, coeff: 1, constant: -4 },
+          { expr: `1/2${v} + 2.5 + 3/2${v} - 1`, coeff: 2, constant: 1.5 },
+        ];
+        const pick = randChoice(decFracBank);
+        const canonical = formatCanonicalLinear(pick.coeff, pick.constant, v);
+        return {
+          topicId: 'combine_like',
+          subtopic: 'Combining decimal & fraction terms',
+          plainText: pick.expr,
+          prompt: 'Combine like terms:',
+          expressionHtml: pick.expr,
+          variable: v,
+          steps: [
+            {
+              type: 'algebra',
+              variable: v,
+              coeff: pick.coeff,
+              constant: pick.constant,
+              canonical,
+              hint: `Add or subtract the ${v}-coefficients together, and combine the plain numbers together.`,
+            },
+          ],
+        };
+      }
+
+      // Procedural 4-term expression: c1*v + k1 + c2*v + k2
+      const c1 = randInt(2, 9);
+      let c2 = randNonZeroInt(-7, 8);
+      if (c1 + c2 === 0) c2 += 2;
+      const k1 = randNonZeroInt(-9, 9);
+      let k2 = randNonZeroInt(-9, 9);
+      if (k1 + k2 === 0) k2 += 3;
+
+      const t1 = `${c1}${v}`;
+      const t2 = k1 > 0 ? `+ ${k1}` : `- ${Math.abs(k1)}`;
+      const t3 = c2 === 1 ? `+ ${v}` : c2 === -1 ? `- ${v}` : c2 > 0 ? `+ ${c2}${v}` : `- ${Math.abs(c2)}${v}`;
+      const t4 = k2 > 0 ? `+ ${k2}` : `- ${Math.abs(k2)}`;
+      const expr = `${t1} ${t2} ${t3} ${t4}`;
+
+      const coeff = c1 + c2;
+      const constant = k1 + k2;
+      const canonical = formatCanonicalLinear(coeff, constant, v);
+      const hasNeg = c2 < 0 || k1 < 0 || k2 < 0;
+
       return {
         topicId: 'combine_like',
-        plainText: item.expr,
+        subtopic: hasNeg ? 'Combining terms with negative signs' : 'Combining positive like terms',
+        plainText: expr,
         prompt: 'Combine like terms:',
-        expressionHtml: item.expr,
-        keypadMode: 'algebra',
-        variable: item.variable,
+        expressionHtml: expr,
+        variable: v,
         steps: [
           {
             type: 'algebra',
-            variable: item.variable,
-            coeff: item.coeff,
-            constant: item.constant,
+            variable: v,
+            coeff,
+            constant,
             canonical,
-            hint: `Combine the ${item.variable}-terms together first, then combine the plain numbers with their signs.`,
+            hint: `Combine ${t1} and ${t3.replace('+ ', '')} together, then combine ${fmtNum(k1)} and ${fmtNum(k2)}.`,
           },
         ],
       };
     }
 
-    // TOPIC 3: Distribute to clear parentheses
+    // TOPIC 3: Distribute to clear parentheses (procedural + fractions/decimals)
     function generateDistributeQuestion() {
-      const bank = [
-        { expr: '5(4x - 5)', variable: 'x', coeff: 20, constant: -25 },
-        { expr: '3(2m + 4)', variable: 'm', coeff: 6, constant: 12 },
-        { expr: '4(3x - 2)', variable: 'x', coeff: 12, constant: -8 },
-        { expr: `${RAISED_MINUS}2(3x - 5)`, variable: 'x', coeff: -6, constant: 10 },
-        { expr: '6(2y + 3)', variable: 'y', coeff: 12, constant: 18 },
-        { expr: `${RAISED_MINUS}3(2a + 4)`, variable: 'a', coeff: -6, constant: -12 },
-        { expr: '5(3x - 4)', variable: 'x', coeff: 15, constant: -20 },
-        { expr: '2(6m - 7)', variable: 'm', coeff: 12, constant: -14 },
-      ];
-      const item = randChoice(bank);
-      const canonical = formatCanonicalLinear(item.coeff, item.constant, item.variable);
+      const vars = ['x', 'y', 'm', 'a', 'n'];
+      const v = randChoice(vars);
+
+      // ~30% Fractional or decimal outside multiplier
+      if (Math.random() < 0.3) {
+        const specialBank = [
+          { mult: 0.5, multLabel: '0.5', innerC: 6, innerK: -4, sub: 'Distributing fractions & decimals' },
+          { mult: 0.5, multLabel: '0.5', innerC: 5, innerK: 3, sub: 'Distributing fractions & decimals' },
+          { mult: 1.5, multLabel: '1.5', innerC: 2, innerK: -4, sub: 'Distributing fractions & decimals' },
+          { mult: 0.25, multLabel: '0.25', innerC: 8, innerK: -4, sub: 'Distributing fractions & decimals' },
+          { mult: 0.5, multLabel: '1/2', innerC: 4, innerK: -6, sub: 'Distributing fractions & decimals' },
+          { mult: 0.5, multLabel: '1/2', innerC: 3, innerK: 5, sub: 'Distributing fractions & decimals' },
+          { mult: 1 / 3, multLabel: '1/3', innerC: 6, innerK: -9, sub: 'Distributing fractions & decimals' },
+          { mult: 0.25, multLabel: '1/4', innerC: 8, innerK: 2, sub: 'Distributing fractions & decimals' },
+        ];
+        const pick = randChoice(specialBank);
+        const inside = pick.innerK >= 0 ? `${pick.innerC}${v} + ${pick.innerK}` : `${pick.innerC}${v} - ${Math.abs(pick.innerK)}`;
+        const expr = `${pick.multLabel}(${inside})`;
+        const coeff = Math.round(pick.mult * pick.innerC * 10000) / 10000;
+        const constant = Math.round(pick.mult * pick.innerK * 10000) / 10000;
+        const canonical = formatCanonicalLinear(coeff, constant, v);
+        return {
+          topicId: 'distribute',
+          subtopic: pick.sub,
+          plainText: expr,
+          prompt: 'Distribute to clear the parentheses:',
+          expressionHtml: expr,
+          variable: v,
+          steps: [
+            {
+              type: 'algebra',
+              variable: v,
+              coeff,
+              constant,
+              canonical,
+              hint: `Multiply ${pick.multLabel} by ${pick.innerC}${v} and also multiply ${pick.multLabel} by ${fmtNum(pick.innerK)}.`,
+            },
+          ],
+        };
+      }
+
+      const mult = randChoice([2, 3, 4, 5, 6, 7, -2, -3, -4, -5]);
+      const innerC = randInt(2, 7);
+      const innerK = randNonZeroInt(-8, 8);
+      const inside = innerK > 0 ? `${innerC}${v} + ${innerK}` : `${innerC}${v} - ${Math.abs(innerK)}`;
+      const expr = `${fmtNum(mult)}(${inside})`;
+      const coeff = mult * innerC;
+      const constant = mult * innerK;
+      const canonical = formatCanonicalLinear(coeff, constant, v);
+
       return {
         topicId: 'distribute',
-        plainText: item.expr,
+        subtopic: mult < 0 ? 'Distributing a negative number' : 'Distributing a positive number',
+        plainText: expr,
         prompt: 'Distribute to clear the parentheses:',
-        expressionHtml: item.expr,
-        keypadMode: 'algebra',
-        variable: item.variable,
+        expressionHtml: expr,
+        variable: v,
         steps: [
           {
             type: 'algebra',
-            variable: item.variable,
-            coeff: item.coeff,
-            constant: item.constant,
+            variable: v,
+            coeff,
+            constant,
             canonical,
-            hint: `Multiply the number outside the parentheses by BOTH terms inside.`,
+            hint: `Multiply ${fmtNum(mult)} × ${innerC}${v} first, then multiply ${fmtNum(mult)} × ${fmtNum(innerK)}.`,
           },
         ],
       };
     }
 
-    // TOPIC 4: Distribute, then combine like terms
+    // TOPIC 4: Distribute, then combine like terms (procedural + decimals/fractions)
     function generateDistCombineQuestion() {
-      const bank = [
-        { expr: '3(2x + 4) + 5x', variable: 'x', coeff: 11, constant: 12 },
-        { expr: '2(4m - 3) + 5', variable: 'm', coeff: 8, constant: -1 },
-        { expr: '4(2x + 1) - 3x', variable: 'x', coeff: 5, constant: 4 },
-        { expr: '5(2a - 3) + 4a', variable: 'a', coeff: 14, constant: -15 },
-        { expr: '3(3y - 2) + 8', variable: 'y', coeff: 9, constant: 2 },
-        { expr: '2(5x + 3) - 4x', variable: 'x', coeff: 6, constant: 6 },
-        { expr: '4(3m - 2) + 5m', variable: 'm', coeff: 17, constant: -8 },
-      ];
-      const item = randChoice(bank);
-      const canonical = formatCanonicalLinear(item.coeff, item.constant, item.variable);
+      const vars = ['x', 'y', 'm', 'a'];
+      const v = randChoice(vars);
+
+      // ~25% Decimal or fraction multiplier
+      if (Math.random() < 0.25) {
+        const specialBank = [
+          { expr: `0.5(4${v} + 6) + 3${v}`, coeff: 5, constant: 3 },
+          { expr: `0.5(6${v} - 4) + 5`, coeff: 3, constant: 3 },
+          { expr: `1/2(4${v} + 8) - ${v}`, coeff: 1, constant: 4 },
+          { expr: `1/3(6${v} - 9) + 4${v}`, coeff: 6, constant: -3 },
+          { expr: `0.5(3${v} + 4) + ${v}`, coeff: 2.5, constant: 2 },
+        ];
+        const pick = randChoice(specialBank);
+        const canonical = formatCanonicalLinear(pick.coeff, pick.constant, v);
+        return {
+          topicId: 'dist_combine',
+          subtopic: 'Distribute fractions/decimals then combine',
+          plainText: pick.expr,
+          prompt: 'Distribute, then combine like terms:',
+          expressionHtml: pick.expr,
+          variable: v,
+          steps: [
+            {
+              type: 'algebra',
+              variable: v,
+              coeff: pick.coeff,
+              constant: pick.constant,
+              canonical,
+              hint: `Clear the parentheses first, then combine like terms.`,
+            },
+          ],
+        };
+      }
+
+      const mult = randChoice([2, 3, 4, 5, -2, -3]);
+      const innerC = randInt(2, 5);
+      const innerK = randNonZeroInt(-6, 6);
+      const inside = innerK > 0 ? `${innerC}${v} + ${innerK}` : `${innerC}${v} - ${Math.abs(innerK)}`;
+
+      // Randomly add either a variable term or a constant term outside
+      const addVarOutside = Math.random() < 0.55;
+      let extraTerm = randNonZeroInt(-6, 7);
+      if (addVarOutside && mult * innerC + extraTerm === 0) extraTerm += 2;
+
+      const tail = addVarOutside
+        ? extraTerm > 0
+          ? `+ ${extraTerm === 1 ? '' : extraTerm}${v}`
+          : `- ${Math.abs(extraTerm) === 1 ? '' : Math.abs(extraTerm)}${v}`
+        : extraTerm > 0
+        ? `+ ${extraTerm}`
+        : `- ${Math.abs(extraTerm)}`;
+
+      const expr = `${fmtNum(mult)}(${inside}) ${tail}`;
+      const coeff = addVarOutside ? mult * innerC + extraTerm : mult * innerC;
+      const constant = addVarOutside ? mult * innerK : mult * innerK + extraTerm;
+      const canonical = formatCanonicalLinear(coeff, constant, v);
+
       return {
         topicId: 'dist_combine',
-        plainText: item.expr,
+        subtopic: mult < 0 ? 'Distribute with negatives then combine' : 'Distribute then combine (positive)',
+        plainText: expr,
         prompt: 'Distribute, then combine like terms:',
-        expressionHtml: item.expr,
-        keypadMode: 'algebra',
-        variable: item.variable,
+        expressionHtml: expr,
+        variable: v,
         steps: [
           {
             type: 'algebra',
-            variable: item.variable,
-            coeff: item.coeff,
-            constant: item.constant,
+            variable: v,
+            coeff,
+            constant,
             canonical,
-            hint: `First multiply to clear the parentheses, then combine the ${item.variable}-terms and numbers.`,
+            hint: `First multiply ${fmtNum(mult)} through (${inside}), then combine matching terms.`,
           },
         ],
       };
     }
 
-    // TOPIC 5: One-step equations (+ and -)
-    // Includes 3-step rewrite flow when double signs (+ ⁻ or - ⁻) appear!
+    // TOPIC 5: One-step equations (+ and -) — procedural integers, double-signs, fractions & decimals
     function generateOneStepAddSubQuestion() {
-      const bank = [
-        // Standard + and - one-step equations (2 steps)
-        {
-          hasDoubleSign: false,
-          variable: 'x',
-          left: 'x + 7',
-          right: '15',
-          opType: 'sub',
-          opNum: 7,
-          answer: 8,
-          checkExpr: '(8) + 7 = 15 ✓',
-        },
-        {
-          hasDoubleSign: false,
-          variable: 'x',
-          left: 'x - 6',
-          right: '9',
-          opType: 'add',
-          opNum: 6,
-          answer: 15,
-          checkExpr: '(15) - 6 = 9 ✓',
-        },
-        {
-          hasDoubleSign: false,
-          variable: 'x',
-          left: 'x + 9',
-          right: '4',
-          opType: 'sub',
-          opNum: 9,
-          answer: -5,
-          checkExpr: `(${RAISED_MINUS}5) + 9 = 4 ✓`,
-        },
-        {
-          hasDoubleSign: false,
-          variable: 'x',
-          left: 'x - 8',
-          right: `${RAISED_MINUS}3`,
-          opType: 'add',
-          opNum: 8,
-          answer: 5,
-          checkExpr: `(5) - 8 = ${RAISED_MINUS}3 ✓`,
-        },
-        // Double-sign integer equations (+ ⁻ or - ⁻) -> 3 steps (Rewrite first!)
-        {
-          hasDoubleSign: true,
-          variable: 'x',
-          rawLeft: `x - ${RAISED_MINUS}6`,
-          rawRight: '13',
-          cleanLeft: 'x + 6',
-          cleanRight: '13',
-          cleanConstant: 6,
-          opType: 'sub',
-          opNum: 6,
-          answer: 7,
-          checkExpr: `(7) - ${RAISED_MINUS}6 = 13 ✓`,
-        },
-        {
-          hasDoubleSign: true,
-          variable: 'x',
-          rawLeft: `x - ${RAISED_MINUS}7`,
-          rawRight: '8',
-          cleanLeft: 'x + 7',
-          cleanRight: '8',
-          cleanConstant: 7,
-          opType: 'sub',
-          opNum: 7,
-          answer: 1,
-          checkExpr: `(1) - ${RAISED_MINUS}7 = 8 ✓`,
-        },
-        {
-          hasDoubleSign: true,
-          variable: 'x',
-          rawLeft: `x + ${RAISED_MINUS}4`,
-          rawRight: '6',
-          cleanLeft: 'x - 4',
-          cleanRight: '6',
-          cleanConstant: -4,
-          opType: 'add',
-          opNum: 4,
-          answer: 10,
-          checkExpr: `(10) + ${RAISED_MINUS}4 = 6 ✓`,
-        },
-        {
-          hasDoubleSign: true,
-          variable: 'x',
-          rawLeft: `x + ${RAISED_MINUS}5`,
-          rawRight: `${RAISED_MINUS}2`,
-          cleanLeft: 'x - 5',
-          cleanRight: `${RAISED_MINUS}2`,
-          cleanConstant: -5,
-          opType: 'add',
-          opNum: 5,
-          answer: 3,
-          checkExpr: `(3) + ${RAISED_MINUS}5 = ${RAISED_MINUS}2 ✓`,
-        },
-      ];
+      const modeRoll = Math.random();
 
-      const item = randChoice(bank);
-      const activeLeft = item.hasDoubleSign ? item.cleanLeft : item.left;
-      const activeRight = item.hasDoubleSign ? item.cleanRight : item.right;
-      const displayLeft = item.hasDoubleSign ? item.rawLeft : item.left;
-      const displayRight = item.hasDoubleSign ? item.rawRight : item.right;
+      // ~30% One-step equations with fractions or decimals
+      if (modeRoll < 0.3) {
+        const fracDecBank = [
+          { left: 'x + 2.5', right: '6', opType: 'sub', opNumLabel: '2.5', answer: 3.5, checkExpr: '(3.5) + 2.5 = 6 ✓' },
+          { left: 'x - 1.5', right: '4.2', opType: 'add', opNumLabel: '1.5', answer: 5.7, checkExpr: '(5.7) - 1.5 = 4.2 ✓' },
+          { left: 'x + 0.75', right: '2', opType: 'sub', opNumLabel: '0.75', answer: 1.25, checkExpr: '(1.25) + 0.75 = 2 ✓' },
+          { left: 'x - 3.5', right: '1.5', opType: 'add', opNumLabel: '3.5', answer: 5, checkExpr: '(5) - 3.5 = 1.5 ✓' },
+          { left: 'x + 1/4', right: '3/4', opType: 'sub', opNumLabel: '1/4', answer: 0.5, checkExpr: '(1/2) + 1/4 = 3/4 ✓' },
+          { left: 'x - 1/2', right: '2', opType: 'add', opNumLabel: '1/2', answer: 2.5, checkExpr: '(2.5) - 1/2 = 2 ✓' },
+          { left: 'x + 1/3', right: '1', opType: 'sub', opNumLabel: '1/3', answer: 2 / 3, checkExpr: '(2/3) + 1/3 = 1 ✓' },
+          { left: 'x - 2/5', right: '1/5', opType: 'add', opNumLabel: '2/5', answer: 0.6, checkExpr: '(3/5) - 2/5 = 1/5 ✓' },
+        ];
+        const item = randChoice(fracDecBank);
+        const correctChoiceText =
+          item.opType === 'add'
+            ? `Add ${item.opNumLabel} to both sides`
+            : `Subtract ${item.opNumLabel} from both sides`;
+        const wrongInverseText =
+          item.opType === 'add'
+            ? `Subtract ${item.opNumLabel} from both sides`
+            : `Add ${item.opNumLabel} to both sides`;
 
-      const correctChoiceText =
-        item.opType === 'add'
-          ? `Add ${item.opNum} to both sides`
-          : `Subtract ${item.opNum} from both sides`;
-      const wrongInverseText =
-        item.opType === 'add'
-          ? `Subtract ${item.opNum} from both sides`
-          : `Add ${item.opNum} to both sides`;
+        const choices = shuffleArray([
+          { text: correctChoiceText, correct: true, feedback: `Great! ${correctChoiceText} gets x by itself.` },
+          { text: wrongInverseText, correct: false, feedback: `Look at the sign in ${item.left} = ${item.right}. Use the opposite operation.` },
+          { text: `Multiply both sides by ${item.opNumLabel}`, correct: false, feedback: `Multiplying undoes division. Here we have addition or subtraction.` },
+          { text: `Divide both sides by ${item.opNumLabel}`, correct: false, feedback: `Dividing undoes multiplication. Here we have addition or subtraction.` },
+        ]);
 
-      const choices = shuffleArray([
-        {
-          text: correctChoiceText,
-          correct: true,
-          feedback: `Great! ${correctChoiceText} gets ${item.variable} by itself.`,
-        },
-        {
-          text: wrongInverseText,
-          correct: false,
-          feedback: `Look at the sign in ${activeLeft} = ${activeRight}. Use the opposite operation to undo it.`,
-        },
-        {
-          text: `Multiply both sides by ${item.opNum}`,
-          correct: false,
-          feedback: `Multiplying undoes division. Here we have addition or subtraction.`,
-        },
-        {
-          text: `Divide both sides by ${item.opNum}`,
-          correct: false,
-          feedback: `Dividing undoes multiplication. Here we have addition or subtraction.`,
-        },
-      ]);
+        const step2Line =
+          item.opType === 'add'
+            ? { left: `${item.left} + ${item.opNumLabel}`, right: `${item.right} + ${item.opNumLabel}` }
+            : { left: `${item.left} - ${item.opNumLabel}`, right: `${item.right} - ${item.opNumLabel}` };
 
-      const step2Line =
-        item.opType === 'add'
-          ? { left: `${activeLeft} + ${item.opNum}`, right: `${activeRight} + ${item.opNum}` }
-          : { left: `${activeLeft} - ${item.opNum}`, right: `${activeRight} - ${item.opNum}` };
-
-      const alignedLines = [
-        { left: activeLeft, right: activeRight },
-        step2Line,
-      ];
-
-      if (item.hasDoubleSign) {
         return {
           topicId: 'one_step_add_sub',
-          plainText: `${displayLeft} = ${displayRight}`,
-          prompt: 'Solve for x:',
-          expressionHtml: renderAlignedEquation([{ left: displayLeft, right: displayRight }]),
-          keypadMode: 'algebra',
+          subtopic: 'One-step equations with fractions & decimals',
+          plainText: `${item.left} = ${item.right}`,
+          prompt: 'Solve for x (fraction or decimal):',
+          expressionHtml: renderAlignedEquation([{ left: item.left, right: item.right }]),
           variable: 'x',
           checkSummary: `Check in parentheses: ${item.checkExpr}`,
+          steps: [
+            {
+              type: 'choice',
+              stepHeader: 'Step 1 of 2 — What will you do to both sides?',
+              choices,
+            },
+            {
+              type: 'solve_var',
+              stepHeader: 'Step 2 of 2 — Solve for x:',
+              alignedLines: [{ left: item.left, right: item.right }, step2Line],
+              variable: 'x',
+              answer: item.answer,
+              hint: `Compute ${step2Line.right} to find x (you can enter a fraction or decimal).`,
+            },
+          ],
+        };
+      }
+
+      // ~35% Double-sign integer equations (+ ⁻ or - ⁻) -> 3 steps (Rewrite first!)
+      if (modeRoll < 0.65) {
+        const isSubNeg = Math.random() < 0.5;
+        const k = randInt(2, 12);
+        const rhs = randInt(-8, 16);
+
+        const rawLeft = isSubNeg ? `x - ${RAISED_MINUS}${k}` : `x + ${RAISED_MINUS}${k}`;
+        const rawRight = fmtNum(rhs);
+        const cleanLeft = isSubNeg ? `x + ${k}` : `x - ${k}`;
+        const cleanRight = rawRight;
+        const cleanConstant = isSubNeg ? k : -k;
+        const opType = isSubNeg ? 'sub' : 'add';
+        const answer = isSubNeg ? rhs - k : rhs + k;
+        const checkExpr = isSubNeg
+          ? `(${fmtNum(answer)}) - ${RAISED_MINUS}${k} = ${rawRight} ✓`
+          : `(${fmtNum(answer)}) + ${RAISED_MINUS}${k} = ${rawRight} ✓`;
+
+        const correctChoiceText =
+          opType === 'add' ? `Add ${k} to both sides` : `Subtract ${k} from both sides`;
+        const wrongInverseText =
+          opType === 'add' ? `Subtract ${k} from both sides` : `Add ${k} to both sides`;
+
+        const choices = shuffleArray([
+          { text: correctChoiceText, correct: true, feedback: `Great! ${correctChoiceText} gets x by itself.` },
+          { text: wrongInverseText, correct: false, feedback: `Look at the sign in ${cleanLeft} = ${cleanRight}. Use the opposite operation.` },
+          { text: `Multiply both sides by ${k}`, correct: false, feedback: `Multiplying undoes division. Here we have addition or subtraction.` },
+          { text: `Divide both sides by ${k}`, correct: false, feedback: `Dividing undoes multiplication. Here we have addition or subtraction.` },
+        ]);
+
+        const step2Line =
+          opType === 'add'
+            ? { left: `${cleanLeft} + ${k}`, right: `${cleanRight} + ${k}` }
+            : { left: `${cleanLeft} - ${k}`, right: `${cleanRight} - ${k}` };
+
+        return {
+          topicId: 'one_step_add_sub',
+          subtopic: 'Double-sign integer equations (+ ⁻ or − ⁻)',
+          plainText: `${rawLeft} = ${rawRight}`,
+          prompt: 'Solve for x:',
+          expressionHtml: renderAlignedEquation([{ left: rawLeft, right: rawRight }]),
+          variable: 'x',
+          checkSummary: `Check in parentheses: ${checkExpr}`,
           steps: [
             {
               type: 'rewrite_equation',
               stepHeader: 'Step 1 of 3 — Rewrite without double signs first:',
               variable: 'x',
               expectedCoeff: 1,
-              expectedConstant: item.cleanConstant,
-              expectedRhs: parseSignedInteger(item.cleanRight),
-              canonicalEquation: `${item.cleanLeft} = ${item.cleanRight}`,
-              hint: `Rewrite "${displayLeft}" cleanly first: subtracting a negative becomes +, and adding a negative becomes −.`,
+              expectedConstant: cleanConstant,
+              expectedRhs: rhs,
+              canonicalEquation: `${cleanLeft} = ${cleanRight}`,
+              hint: `Rewrite "${rawLeft}" cleanly first: subtracting a negative becomes +, and adding a negative becomes −.`,
             },
             {
               type: 'choice',
               stepHeader: 'Step 2 of 3 — What will you do to both sides?',
-              subDisplayHtml: renderAlignedEquation([{ left: item.cleanLeft, right: item.cleanRight }]),
+              subDisplayHtml: renderAlignedEquation([{ left: cleanLeft, right: cleanRight }]),
               choices,
             },
             {
               type: 'solve_var',
               stepHeader: 'Step 3 of 3 — Solve for x:',
-              alignedLines,
+              alignedLines: [{ left: cleanLeft, right: cleanRight }, step2Line],
               variable: 'x',
-              answer: item.answer,
+              answer,
               hint: `Compute ${step2Line.right} to find x.`,
             },
           ],
         };
       }
 
+      // Standard procedural + and - one-step integer equations
+      const isAdd = Math.random() < 0.5;
+      const k = randInt(2, 15);
+      const rhs = randInt(-10, 18);
+      const left = isAdd ? `x + ${k}` : `x - ${k}`;
+      const right = fmtNum(rhs);
+      const opType = isAdd ? 'sub' : 'add';
+      const answer = isAdd ? rhs - k : rhs + k;
+      const checkExpr = isAdd
+        ? `(${fmtNum(answer)}) + ${k} = ${right} ✓`
+        : `(${fmtNum(answer)}) - ${k} = ${right} ✓`;
+
+      const correctChoiceText =
+        opType === 'add' ? `Add ${k} to both sides` : `Subtract ${k} from both sides`;
+      const wrongInverseText =
+        opType === 'add' ? `Subtract ${k} from both sides` : `Add ${k} to both sides`;
+
+      const choices = shuffleArray([
+        { text: correctChoiceText, correct: true, feedback: `Great! ${correctChoiceText} gets x by itself.` },
+        { text: wrongInverseText, correct: false, feedback: `Look at the sign in ${left} = ${right}. Use the opposite operation.` },
+        { text: `Multiply both sides by ${k}`, correct: false, feedback: `Multiplying undoes division. Here we have addition or subtraction.` },
+        { text: `Divide both sides by ${k}`, correct: false, feedback: `Dividing undoes multiplication. Here we have addition or subtraction.` },
+      ]);
+
+      const step2Line =
+        opType === 'add'
+          ? { left: `${left} + ${k}`, right: `${right} + ${k}` }
+          : { left: `${left} - ${k}`, right: `${right} - ${k}` };
+
       return {
         topicId: 'one_step_add_sub',
-        plainText: `${displayLeft} = ${displayRight}`,
+        subtopic: 'One-step addition & subtraction',
+        plainText: `${left} = ${right}`,
         prompt: 'Solve for x:',
-        expressionHtml: renderAlignedEquation([{ left: displayLeft, right: displayRight }]),
-        keypadMode: 'numeric',
+        expressionHtml: renderAlignedEquation([{ left, right }]),
         variable: 'x',
-        checkSummary: `Check in parentheses: ${item.checkExpr}`,
+        checkSummary: `Check in parentheses: ${checkExpr}`,
         steps: [
           {
             type: 'choice',
@@ -1702,192 +1998,243 @@
           {
             type: 'solve_var',
             stepHeader: 'Step 2 of 2 — Solve for x:',
-            alignedLines,
+            alignedLines: [{ left, right }, step2Line],
             variable: 'x',
-            answer: item.answer,
+            answer,
             hint: `Compute ${step2Line.right} to find x.`,
           },
         ],
       };
     }
 
-    // TOPIC 6: One-step equations (x and ÷)
+    // TOPIC 6: One-step equations (x and ÷) — includes fraction & decimal answers!
     function generateOneStepMulDivQuestion() {
-      const bank = [
-        {
-          kind: 'mul',
-          coeff: 3,
-          rhs: 27,
-          answer: 9,
-          left: '3x',
-          right: '27',
-          step2Left: renderStackedFraction('3x', '3'),
-          step2Right: renderStackedFraction('27', '3'),
-          checkExpr: '3(9) = 27 ✓',
-        },
-        {
-          kind: 'mul',
-          coeff: -4,
-          rhs: 24,
-          answer: -6,
-          left: `${RAISED_MINUS}4x`,
-          right: '24',
-          step2Left: renderStackedFraction(`${RAISED_MINUS}4x`, `${RAISED_MINUS}4`),
-          step2Right: renderStackedFraction('24', `${RAISED_MINUS}4`),
-          checkExpr: `${RAISED_MINUS}4(${RAISED_MINUS}6) = 24 ✓`,
-        },
-        {
-          kind: 'mul',
-          coeff: 5,
-          rhs: -35,
-          answer: -7,
-          left: '5x',
-          right: `${RAISED_MINUS}35`,
-          step2Left: renderStackedFraction('5x', '5'),
-          step2Right: renderStackedFraction(`${RAISED_MINUS}35`, '5'),
-          checkExpr: `5(${RAISED_MINUS}7) = ${RAISED_MINUS}35 ✓`,
-        },
-        {
-          kind: 'mul',
-          coeff: 6,
-          rhs: 42,
-          answer: 7,
-          left: '6x',
-          right: '42',
-          step2Left: renderStackedFraction('6x', '6'),
-          step2Right: renderStackedFraction('42', '6'),
-          checkExpr: '6(7) = 42 ✓',
-        },
-        {
-          kind: 'div',
-          divisor: 4,
-          rhs: 5,
-          answer: 20,
-          left: renderStackedFraction('x', '4'),
-          plainLeft: 'x / 4',
-          right: '5',
-          step2Left: `4 · ${renderStackedFraction('x', '4')}`,
-          step2Right: '5 · 4',
-          checkExpr: '(20) ÷ 4 = 5 ✓',
-        },
-        {
-          kind: 'div',
-          divisor: 3,
-          rhs: -6,
-          answer: -18,
-          left: renderStackedFraction('x', '3'),
-          plainLeft: 'x / 3',
-          right: `${RAISED_MINUS}6`,
-          step2Left: `3 · ${renderStackedFraction('x', '3')}`,
-          step2Right: `${RAISED_MINUS}6 · 3`,
-          checkExpr: `(${RAISED_MINUS}18) ÷ 3 = ${RAISED_MINUS}6 ✓`,
-        },
-      ];
+      // ~40% Equations whose solution is a fraction or decimal
+      if (Math.random() < 0.4) {
+        const fracAnsBank = [
+          { kind: 'mul', coeff: 4, rhs: 2, answer: 0.5, ansLabel: '1/2 (or 0.5)', checkExpr: '4(1/2) = 2 ✓' },
+          { kind: 'mul', coeff: 3, rhs: 2, answer: 2 / 3, ansLabel: '2/3', checkExpr: '3(2/3) = 2 ✓' },
+          { kind: 'mul', coeff: 5, rhs: -2, answer: -0.4, ansLabel: '⁻2/5 (or ⁻0.4)', checkExpr: `5(${RAISED_MINUS}2/5) = ${RAISED_MINUS}2 ✓` },
+          { kind: 'mul', coeff: 4, rhs: 6, answer: 1.5, ansLabel: '3/2 (or 1.5)', checkExpr: '4(1.5) = 6 ✓' },
+          { kind: 'mul', coeff: 8, rhs: 6, answer: 0.75, ansLabel: '3/4 (or 0.75)', checkExpr: '8(3/4) = 6 ✓' },
+          { kind: 'mul', coeff: -2, rhs: 5, answer: -2.5, ansLabel: '⁻5/2 (or ⁻2.5)', checkExpr: `${RAISED_MINUS}2(${RAISED_MINUS}2.5) = 5 ✓` },
+          { kind: 'mul', coeff: 6, rhs: 4, answer: 2 / 3, ansLabel: '2/3', checkExpr: '6(2/3) = 4 ✓' },
+          { kind: 'div', divisor: 2, rhs: 3.5, answer: 7, ansLabel: '7', checkExpr: '(7) ÷ 2 = 3.5 ✓' },
+          { kind: 'div', divisor: 4, rhs: 1.5, answer: 6, ansLabel: '6', checkExpr: '(6) ÷ 4 = 1.5 ✓' },
+          { kind: 'div', divisor: 2, rhs: 0.25, answer: 0.5, ansLabel: '1/2 (or 0.5)', checkExpr: '(0.5) ÷ 2 = 0.25 ✓' },
+        ];
+        const item = randChoice(fracAnsBank);
+        const numLabel = item.kind === 'mul' ? fmtNum(item.coeff) : fmtNum(item.divisor);
+        const leftHtml = item.kind === 'mul' ? `${fmtNum(item.coeff)}x` : renderStackedFraction('x', fmtNum(item.divisor));
+        const rightHtml = fmtNum(item.rhs);
+        const plainLeft = item.kind === 'mul' ? `${fmtNum(item.coeff)}x` : `x / ${fmtNum(item.divisor)}`;
 
-      const item = randChoice(bank);
-      const numLabel = item.kind === 'mul' ? fmtNum(item.coeff) : fmtNum(item.divisor);
-      const correctChoiceText =
-        item.kind === 'mul'
-          ? `Divide both sides by ${numLabel}`
-          : `Multiply both sides by ${numLabel}`;
-      const wrongInverseText =
-        item.kind === 'mul'
-          ? `Multiply both sides by ${numLabel}`
-          : `Divide both sides by ${numLabel}`;
+        const correctChoiceText =
+          item.kind === 'mul' ? `Divide both sides by ${numLabel}` : `Multiply both sides by ${numLabel}`;
+        const wrongInverseText =
+          item.kind === 'mul' ? `Multiply both sides by ${numLabel}` : `Divide both sides by ${numLabel}`;
 
-      const choices = shuffleArray([
-        {
-          text: correctChoiceText,
-          correct: true,
-          feedback: `Yes! ${correctChoiceText} isolates x.`,
-        },
-        {
-          text: wrongInverseText,
-          correct: false,
-          feedback: `Look at what is happening to x right now and use the opposite operation.`,
-        },
-        {
-          text: `Add ${Math.abs(item.kind === 'mul' ? item.coeff : item.divisor)} to both sides`,
-          correct: false,
-          feedback: `Adding undoes subtraction. Here x is multiplied or divided.`,
-        },
-        {
-          text: `Subtract ${Math.abs(item.kind === 'mul' ? item.coeff : item.divisor)} from both sides`,
-          correct: false,
-          feedback: `Subtracting undoes addition. Here x is multiplied or divided.`,
-        },
-      ]);
+        const choices = shuffleArray([
+          { text: correctChoiceText, correct: true, feedback: `Yes! ${correctChoiceText} isolates x.` },
+          { text: wrongInverseText, correct: false, feedback: `Look at what is happening to x right now and use the opposite operation.` },
+          { text: `Add ${Math.abs(item.kind === 'mul' ? item.coeff : item.divisor)} to both sides`, correct: false, feedback: `Adding undoes subtraction. Here x is multiplied or divided.` },
+          { text: `Subtract ${Math.abs(item.kind === 'mul' ? item.coeff : item.divisor)} from both sides`, correct: false, feedback: `Subtracting undoes addition. Here x is multiplied or divided.` },
+        ]);
 
-      return {
-        topicId: 'one_step_mul_div',
-        plainText: `${item.plainLeft || item.left} = ${item.right}`,
-        prompt: 'Solve for x:',
-        expressionHtml: renderAlignedEquation([{ left: item.left, right: item.right }]),
-        keypadMode: 'numeric',
-        variable: 'x',
-        checkSummary: `Check in parentheses: ${item.checkExpr}`,
-        steps: [
-          {
-            type: 'choice',
-            stepHeader: 'Step 1 of 2 — What will you do to both sides?',
-            choices,
-          },
-          {
-            type: 'solve_var',
-            stepHeader: 'Step 2 of 2 — Solve for x:',
-            alignedLines: [
-              { left: item.left, right: item.right },
-              { left: item.step2Left, right: item.step2Right },
-            ],
-            variable: 'x',
-            answer: item.answer,
-            hint:
-              item.kind === 'mul'
-                ? `Divide ${item.right} by ${numLabel}. Watch the sign!`
-                : `Multiply ${item.right} by ${numLabel}. Watch the sign!`,
-          },
-        ],
-      };
+        const step2Line =
+          item.kind === 'mul'
+            ? { left: renderStackedFraction(`${fmtNum(item.coeff)}x`, numLabel), right: renderStackedFraction(rightHtml, numLabel) }
+            : { left: `${numLabel} · ${renderStackedFraction('x', numLabel)}`, right: `${rightHtml} · ${numLabel}` };
+
+        return {
+          topicId: 'one_step_mul_div',
+          subtopic: 'Equations with fraction or decimal answers',
+          plainText: `${plainLeft} = ${rightHtml}`,
+          prompt: 'Solve for x (enter a fraction or decimal):',
+          expressionHtml: renderAlignedEquation([{ left: leftHtml, right: rightHtml }]),
+          variable: 'x',
+          checkSummary: `Check in parentheses: ${item.checkExpr}`,
+          steps: [
+            {
+              type: 'choice',
+              stepHeader: 'Step 1 of 2 — What will you do to both sides?',
+              choices,
+            },
+            {
+              type: 'solve_var',
+              stepHeader: 'Step 2 of 2 — Solve for x:',
+              alignedLines: [{ left: leftHtml, right: rightHtml }, step2Line],
+              variable: 'x',
+              answer: item.answer,
+              preferredDisplay: item.ansLabel,
+              hint:
+                item.kind === 'mul'
+                  ? `Divide ${rightHtml} by ${numLabel}. You can write it as a fraction (like ${item.ansLabel}) or decimal.`
+                  : `Multiply ${rightHtml} by ${numLabel}.`,
+            },
+          ],
+        };
+      }
+
+      // Procedural whole-number multiplication & division equations
+      const isMul = Math.random() < 0.55;
+      if (isMul) {
+        const coeff = randChoice([2, 3, 4, 5, 6, 7, 8, -2, -3, -4, -5, -6]);
+        const xVal = randNonZeroInt(-9, 9);
+        const rhs = coeff * xVal;
+        const left = `${fmtNum(coeff)}x`;
+        const right = fmtNum(rhs);
+        const numLabel = fmtNum(coeff);
+
+        const choices = shuffleArray([
+          { text: `Divide both sides by ${numLabel}`, correct: true, feedback: `Yes! Divide both sides by ${numLabel} to isolate x.` },
+          { text: `Multiply both sides by ${numLabel}`, correct: false, feedback: `${left} means ${numLabel} times x. Divide to undo multiplication.` },
+          { text: `Add ${Math.abs(coeff)} to both sides`, correct: false, feedback: `Adding undoes subtraction. Here x is multiplied by ${numLabel}.` },
+          { text: `Subtract ${Math.abs(coeff)} from both sides`, correct: false, feedback: `Subtracting undoes addition. Here x is multiplied by ${numLabel}.` },
+        ]);
+
+        return {
+          topicId: 'one_step_mul_div',
+          subtopic: coeff < 0 ? 'Negative coefficients (× and ÷)' : 'Undoing multiplication & division',
+          plainText: `${left} = ${right}`,
+          prompt: 'Solve for x:',
+          expressionHtml: renderAlignedEquation([{ left, right }]),
+          variable: 'x',
+          checkSummary: `Check in parentheses: ${numLabel}(${fmtNum(xVal)}) = ${right} ✓`,
+          steps: [
+            {
+              type: 'choice',
+              stepHeader: 'Step 1 of 2 — What will you do to both sides?',
+              choices,
+            },
+            {
+              type: 'solve_var',
+              stepHeader: 'Step 2 of 2 — Solve for x:',
+              alignedLines: [
+                { left, right },
+                { left: renderStackedFraction(left, numLabel), right: renderStackedFraction(right, numLabel) },
+              ],
+              variable: 'x',
+              answer: xVal,
+              hint: `Divide ${right} by ${numLabel}. Watch the sign!`,
+            },
+          ],
+        };
+      } else {
+        const divisor = randChoice([2, 3, 4, 5, 6]);
+        const rhs = randNonZeroInt(-8, 9);
+        const xVal = divisor * rhs;
+        const left = renderStackedFraction('x', String(divisor));
+        const right = fmtNum(rhs);
+
+        const choices = shuffleArray([
+          { text: `Multiply both sides by ${divisor}`, correct: true, feedback: `Yes! Multiplying both sides by ${divisor} undoes division.` },
+          { text: `Divide both sides by ${divisor}`, correct: false, feedback: `x is already divided by ${divisor}. Multiply both sides by ${divisor}.` },
+          { text: `Add ${divisor} to both sides`, correct: false, feedback: `Adding undoes subtraction. Here x is divided by ${divisor}.` },
+          { text: `Subtract ${divisor} from both sides`, correct: false, feedback: `Subtracting undoes addition. Here x is divided by ${divisor}.` },
+        ]);
+
+        return {
+          topicId: 'one_step_mul_div',
+          subtopic: 'Undoing multiplication & division',
+          plainText: `x / ${divisor} = ${right}`,
+          prompt: 'Solve for x:',
+          expressionHtml: renderAlignedEquation([{ left, right }]),
+          variable: 'x',
+          checkSummary: `Check in parentheses: (${fmtNum(xVal)}) ÷ ${divisor} = ${right} ✓`,
+          steps: [
+            {
+              type: 'choice',
+              stepHeader: 'Step 1 of 2 — What will you do to both sides?',
+              choices,
+            },
+            {
+              type: 'solve_var',
+              stepHeader: 'Step 2 of 2 — Solve for x:',
+              alignedLines: [
+                { left, right },
+                { left: `${divisor} · ${left}`, right: `${right} · ${divisor}` },
+              ],
+              variable: 'x',
+              answer: xVal,
+              hint: `Multiply ${right} by ${divisor}. Watch the sign!`,
+            },
+          ],
+        };
+      }
     }
 
-    // TOPIC 7: Evaluate expressions (plug in x)
+    // TOPIC 7: Evaluate expressions (plug in x) — includes fractions & decimals
     function generateEvaluateQuestion() {
-      const bank = [
-        { a: 4, b: 3, x: 5 },
-        { a: 3, b: -7, x: 4 },
-        { a: 2, b: 9, x: -3 },
-        { a: 5, b: -4, x: 3 },
-        { a: -3, b: 8, x: 2 },
-        { a: 4, b: -5, x: -2 },
-        { a: 6, b: 1, x: 4 },
-      ];
-      const item = randChoice(bank);
-      const exprText =
-        item.b >= 0
-          ? `${fmtNum(item.a)}x + ${item.b}`
-          : `${fmtNum(item.a)}x - ${Math.abs(item.b)}`;
+      // ~30% Fractional or decimal x values
+      if (Math.random() < 0.3) {
+        const specialBank = [
+          { a: 4, b: 3, xLabel: '0.5', xVal: 0.5, ans: 5 },
+          { a: 6, b: -2, xLabel: '1/2', xVal: 0.5, ans: 1 },
+          { a: 3, b: 2, xLabel: '0.5', xVal: 0.5, ans: 3.5 },
+          { a: 4, b: -3, xLabel: '1/4', xVal: 0.25, ans: -2 },
+          { a: 2, b: -5, xLabel: '1.5', xVal: 1.5, ans: -2 },
+          { a: 5, b: 1, xLabel: `${RAISED_MINUS}0.4`, xVal: -0.4, ans: -1 },
+          { a: 3, b: -1, xLabel: '1/2', xVal: 0.5, ans: 0.5 },
+          { a: 8, b: -3, xLabel: '3/4', xVal: 0.75, ans: 3 },
+        ];
+        const item = randChoice(specialBank);
+        const exprText =
+          item.b >= 0 ? `${item.a}x + ${item.b}` : `${item.a}x - ${Math.abs(item.b)}`;
+        const substitutedDisplay =
+          item.b >= 0
+            ? `${item.a}(${item.xLabel}) + ${item.b}`
+            : `${item.a}(${item.xLabel}) - ${Math.abs(item.b)}`;
+
+        return {
+          topicId: 'evaluate_expr',
+          subtopic: 'Plugging in fractions & decimals',
+          plainText: `${exprText} when x = ${item.xLabel}`,
+          prompt: `Evaluate when x = ${item.xLabel}:`,
+          expressionHtml: exprText,
+          variable: 'x',
+          steps: [
+            {
+              type: 'substitute',
+              stepHeader: `Step 1 of 2 — Replace x with (${item.xLabel}) using parentheses:`,
+              canonicalSub: substitutedDisplay,
+              hint: `Write ${substitutedDisplay} using parentheses around ${item.xLabel}.`,
+            },
+            {
+              type: 'numeric',
+              stepHeader: 'Step 2 of 2 — Multiply first, then add or subtract:',
+              subDisplayHtml: `<div class="text-2xl sm:text-3xl font-semibold text-ink py-2">${substitutedDisplay}</div>`,
+              label: 'Final Value:',
+              answer: item.ans,
+              hint: `First multiply ${item.a} × ${item.xLabel} = ${fmtNum(item.a * item.xVal)}, then ${item.b >= 0 ? 'add ' + item.b : 'subtract ' + Math.abs(item.b)}.`,
+            },
+          ],
+        };
+      }
+
+      const a = randChoice([2, 3, 4, 5, 6, -2, -3, -4]);
+      const b = randNonZeroInt(-9, 9);
+      const x = randNonZeroInt(-5, 6);
+      const exprText = b >= 0 ? `${fmtNum(a)}x + ${b}` : `${fmtNum(a)}x - ${Math.abs(b)}`;
       const substitutedDisplay =
-        item.b >= 0
-          ? `${fmtNum(item.a)}(${fmtNum(item.x)}) + ${item.b}`
-          : `${fmtNum(item.a)}(${fmtNum(item.x)}) - ${Math.abs(item.b)}`;
-      const finalAns = item.a * item.x + item.b;
+        b >= 0
+          ? `${fmtNum(a)}(${fmtNum(x)}) + ${b}`
+          : `${fmtNum(a)}(${fmtNum(x)}) - ${Math.abs(b)}`;
+      const finalAns = a * x + b;
 
       return {
         topicId: 'evaluate_expr',
-        plainText: `${exprText} when x = ${fmtNum(item.x)}`,
-        prompt: `Evaluate when x = ${fmtNum(item.x)}:`,
+        subtopic: x < 0 || a < 0 ? 'Plugging in negative numbers' : 'Plugging in positive numbers',
+        plainText: `${exprText} when x = ${fmtNum(x)}`,
+        prompt: `Evaluate when x = ${fmtNum(x)}:`,
         expressionHtml: exprText,
-        keypadMode: 'substitution',
         variable: 'x',
         steps: [
           {
             type: 'substitute',
-            stepHeader: `Step 1 of 2 — Replace x with (${fmtNum(item.x)}) using parentheses:`,
-            coeff: item.a,
-            xVal: item.x,
-            constant: item.b,
+            stepHeader: `Step 1 of 2 — Replace x with (${fmtNum(x)}) using parentheses:`,
             canonicalSub: substitutedDisplay,
-            hint: `Write ${fmtNum(item.a)}(${fmtNum(item.x)}) ${item.b >= 0 ? '+ ' + item.b : '- ' + Math.abs(item.b)} using parentheses around ${fmtNum(item.x)}.`,
+            hint: `Write ${substitutedDisplay} using parentheses around ${fmtNum(x)}.`,
           },
           {
             type: 'numeric',
@@ -1895,134 +2242,77 @@
             subDisplayHtml: `<div class="text-2xl sm:text-3xl font-semibold text-ink py-2">${substitutedDisplay}</div>`,
             label: 'Final Value:',
             answer: finalAns,
-            hint: `First multiply ${fmtNum(item.a)} × ${fmtNum(item.x)} = ${fmtNum(item.a * item.x)}, then ${item.b >= 0 ? 'add ' + item.b : 'subtract ' + Math.abs(item.b)}.`,
+            hint: `First multiply ${fmtNum(a)} × ${fmtNum(x)} = ${fmtNum(a * x)}, then ${b >= 0 ? 'add ' + b : 'subtract ' + Math.abs(b)}.`,
           },
         ],
       };
     }
 
-    // TOPIC 8: Two-step equations
+    // TOPIC 8: Two-step equations — procedural whole numbers + fraction/decimal answers
     function generateTwoStepQuestion() {
-      const bank = [
-        {
-          coeff: 2,
-          b: 5,
-          x: 4,
-          rhs: 13,
-          checkExpr: '2(4) + 5 = 13 ✓',
-        },
-        {
-          coeff: 3,
-          b: -4,
-          x: 5,
-          rhs: 11,
-          checkExpr: '3(5) - 4 = 11 ✓',
-        },
-        {
-          coeff: 4,
-          b: 3,
-          x: -2,
-          rhs: -5,
-          checkExpr: `4(${RAISED_MINUS}2) + 3 = ${RAISED_MINUS}5 ✓`,
-        },
-        {
-          coeff: 5,
-          b: -6,
-          x: 3,
-          rhs: 9,
-          checkExpr: '5(3) - 6 = 9 ✓',
-        },
-        {
-          coeff: -2,
-          b: 7,
-          x: 4,
-          rhs: -1,
-          checkExpr: `${RAISED_MINUS}2(4) + 7 = ${RAISED_MINUS}1 ✓`,
-        },
-        {
-          coeff: 3,
-          b: 8,
-          x: -3,
-          rhs: -1,
-          checkExpr: `3(${RAISED_MINUS}3) + 8 = ${RAISED_MINUS}1 ✓`,
-        },
-        {
-          coeff: 6,
-          b: -5,
-          x: 4,
-          rhs: 19,
-          checkExpr: '6(4) - 5 = 19 ✓',
-        },
-      ];
+      let item;
 
-      const item = randChoice(bank);
+      // ~35% Two-step equations with fraction or decimal answers
+      if (Math.random() < 0.35) {
+        const fracTwoStepBank = [
+          { coeff: 2, b: 3, x: 0.5, xLabel: '1/2 (or 0.5)', rhs: 4, checkExpr: '2(1/2) + 3 = 4 ✓' },
+          { coeff: 4, b: -1, x: 0.75, xLabel: '3/4 (or 0.75)', rhs: 2, checkExpr: '4(3/4) - 1 = 2 ✓' },
+          { coeff: 3, b: 2, x: 2 / 3, xLabel: '2/3', rhs: 4, checkExpr: '3(2/3) + 2 = 4 ✓' },
+          { coeff: 5, b: -2, x: 0.6, xLabel: '3/5 (or 0.6)', rhs: 1, checkExpr: '5(3/5) - 2 = 1 ✓' },
+          { coeff: 2, b: -3, x: 1.5, xLabel: '3/2 (or 1.5)', rhs: 0, checkExpr: '2(1.5) - 3 = 0 ✓' },
+          { coeff: 4, b: 3, x: -0.5, xLabel: '⁻1/2 (or ⁻0.5)', rhs: 1, checkExpr: `4(${RAISED_MINUS}1/2) + 3 = 1 ✓` },
+          { coeff: 2, b: 1.5, x: 2, xLabel: '2', rhs: 5.5, checkExpr: '2(2) + 1.5 = 5.5 ✓' },
+          { coeff: 3, b: -0.5, x: 1.5, xLabel: '3/2 (or 1.5)', rhs: 4, checkExpr: '3(1.5) - 0.5 = 4 ✓' },
+        ];
+        item = { ...randChoice(fracTwoStepBank), subtopic: 'Two-step equations (fraction/decimal answers)' };
+      } else {
+        const coeff = randChoice([2, 3, 4, 5, 6, -2, -3, -4]);
+        const b = randNonZeroInt(-9, 9);
+        const x = randNonZeroInt(-6, 7);
+        const rhs = coeff * x + b;
+        const bPart = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+        item = {
+          coeff,
+          b,
+          x,
+          xLabel: fmtNum(x),
+          rhs,
+          checkExpr: `${fmtNum(coeff)}(${fmtNum(x)}) ${bPart} = ${fmtNum(rhs)} ✓`,
+          subtopic: coeff < 0 || x < 0 ? 'Two-step equations with negatives' : 'Two-step equations (whole numbers)',
+        };
+      }
+
       const leftExpr =
         item.b >= 0
-          ? `${fmtNum(item.coeff)}x + ${item.b}`
-          : `${fmtNum(item.coeff)}x - ${Math.abs(item.b)}`;
+          ? `${fmtNum(item.coeff)}x + ${fmtNum(item.b)}`
+          : `${fmtNum(item.coeff)}x - ${fmtNum(Math.abs(item.b))}`;
       const rightExpr = fmtNum(item.rhs);
       const varTerm = `${fmtNum(item.coeff)}x`;
-      const afterConstRhs = item.rhs - item.b;
-      const absB = Math.abs(item.b);
+      const afterConstRhs = Math.round((item.rhs - item.b) * 10000) / 10000;
+      const absBStr = fmtNum(Math.abs(item.b));
 
       const step1CorrectText =
-        item.b >= 0
-          ? `Subtract ${absB} from both sides`
-          : `Add ${absB} to both sides`;
+        item.b >= 0 ? `Subtract ${absBStr} from both sides` : `Add ${absBStr} to both sides`;
       const step1WrongInverse =
-        item.b >= 0
-          ? `Add ${absB} to both sides`
-          : `Subtract ${absB} from both sides`;
+        item.b >= 0 ? `Add ${absBStr} to both sides` : `Subtract ${absBStr} from both sides`;
 
       const step1Choices = shuffleArray([
-        {
-          text: step1CorrectText,
-          correct: true,
-          feedback: `Yes! Always undo addition or subtraction first.`,
-        },
-        {
-          text: step1WrongInverse,
-          correct: false,
-          feedback: `Look at ${item.b >= 0 ? '+ ' + absB : '- ' + absB} on the left. Use the opposite operation.`,
-        },
-        {
-          text: `Divide both sides by ${fmtNum(item.coeff)}`,
-          correct: false,
-          feedback: `Undo the + or − number (${absB}) first before dividing by ${fmtNum(item.coeff)}.`,
-        },
-        {
-          text: `Multiply both sides by ${fmtNum(item.coeff)}`,
-          correct: false,
-          feedback: `Undo the + or − number (${absB}) first.`,
-        },
+        { text: step1CorrectText, correct: true, feedback: `Yes! Always undo addition or subtraction first.` },
+        { text: step1WrongInverse, correct: false, feedback: `Look at ${item.b >= 0 ? '+ ' + absBStr : '- ' + absBStr} on the left. Use the opposite operation.` },
+        { text: `Divide both sides by ${fmtNum(item.coeff)}`, correct: false, feedback: `Undo the + or − number (${absBStr}) first before dividing by ${fmtNum(item.coeff)}.` },
+        { text: `Multiply both sides by ${fmtNum(item.coeff)}`, correct: false, feedback: `Undo the + or − number (${absBStr}) first.` },
       ]);
 
       const step2ActionLine =
         item.b >= 0
-          ? { left: `${leftExpr} - ${absB}`, right: `${rightExpr} - ${absB}` }
-          : { left: `${leftExpr} + ${absB}`, right: `${rightExpr} + ${absB}` };
+          ? { left: `${leftExpr} - ${absBStr}`, right: `${rightExpr} - ${absBStr}` }
+          : { left: `${leftExpr} + ${absBStr}`, right: `${rightExpr} + ${absBStr}` };
 
       const step3Choices = shuffleArray([
-        {
-          text: `Divide both sides by ${fmtNum(item.coeff)}`,
-          correct: true,
-          feedback: `Great! Dividing both sides by ${fmtNum(item.coeff)} gets x by itself.`,
-        },
-        {
-          text: `Multiply both sides by ${fmtNum(item.coeff)}`,
-          correct: false,
-          feedback: `${fmtNum(item.coeff)}x means ${fmtNum(item.coeff)} times x. Use division to undo multiplication.`,
-        },
-        {
-          text: `Subtract ${Math.abs(item.coeff)} from both sides`,
-          correct: false,
-          feedback: `${fmtNum(item.coeff)} is multiplied by x, not added.`,
-        },
-        {
-          text: `Add ${Math.abs(item.coeff)} to both sides`,
-          correct: false,
-          feedback: `${fmtNum(item.coeff)} is multiplied by x, not subtracted.`,
-        },
+        { text: `Divide both sides by ${fmtNum(item.coeff)}`, correct: true, feedback: `Great! Dividing both sides by ${fmtNum(item.coeff)} gets x by itself.` },
+        { text: `Multiply both sides by ${fmtNum(item.coeff)}`, correct: false, feedback: `${fmtNum(item.coeff)}x means ${fmtNum(item.coeff)} times x. Use division to undo multiplication.` },
+        { text: `Subtract ${Math.abs(item.coeff)} from both sides`, correct: false, feedback: `${fmtNum(item.coeff)} is multiplied by x, not added.` },
+        { text: `Add ${Math.abs(item.coeff)} to both sides`, correct: false, feedback: `${fmtNum(item.coeff)} is multiplied by x, not subtracted.` },
       ]);
 
       const step4DivLine = {
@@ -2032,10 +2322,10 @@
 
       return {
         topicId: 'two_step_eq',
+        subtopic: item.subtopic,
         plainText: `${leftExpr} = ${rightExpr}`,
         prompt: 'Solve the two-step equation for x:',
         expressionHtml: renderAlignedEquation([{ left: leftExpr, right: rightExpr }]),
-        keypadMode: 'numeric',
         variable: 'x',
         checkSummary: `Check in parentheses: ${item.checkExpr}`,
         steps: [
@@ -2076,7 +2366,8 @@
             ],
             variable: 'x',
             answer: item.x,
-            hint: `Divide ${fmtNum(afterConstRhs)} by ${fmtNum(item.coeff)}.`,
+            preferredDisplay: item.xLabel,
+            hint: `Divide ${fmtNum(afterConstRhs)} by ${fmtNum(item.coeff)} (you can enter a fraction like ${item.xLabel} or a decimal).`,
           },
         ],
       };
@@ -2286,11 +2577,38 @@
       showView('view-practice');
     }
 
+    function flagSubtopicNeedsAttention(subtopic) {
+      if (!state.activeStudent || !subtopic) return;
+      const key = `${state.activeStudent.id}::${subtopic}`;
+      const prev = state.subtopicWatchlist[key] || { misses: 0 };
+      state.subtopicWatchlist[key] = {
+        misses: prev.misses + 1,
+        lastMissedAt: Date.now(),
+      };
+      saveLocalState();
+    }
+
+    function clearSubtopicWatchIfMastered(subtopic) {
+      if (!state.activeStudent || !subtopic) return;
+      const key = `${state.activeStudent.id}::${subtopic}`;
+      if (state.subtopicWatchlist[key]) {
+        delete state.subtopicWatchlist[key];
+        saveLocalState();
+      }
+    }
+
+    function isSubtopicFlaggedForActiveStudent(subtopic) {
+      if (!state.activeStudent || !subtopic) return false;
+      const key = `${state.activeStudent.id}::${subtopic}`;
+      const entry = state.subtopicWatchlist[key];
+      return Boolean(entry && entry.misses > 0);
+    }
+
     function loadNextQuestion() {
       const topic = state.currentTopic;
       if (!topic) return;
 
-      state.currentQuestion = generateQuestion(topic.id);
+      state.currentQuestion = generateUniqueQuestion(topic.id);
       state.stepIndex = 0;
       state.tries = 0;
       state.questionCompleted = false;
@@ -2342,7 +2660,14 @@
       feedbackEl.classList.add('hidden');
       feedbackEl.innerHTML = '';
 
-      document.getElementById('question-prompt').textContent = q.prompt;
+      const needsAttention = isSubtopicFlaggedForActiveStudent(q.subtopic);
+      const watchBannerHtml = needsAttention
+        ? `<div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amberSoft-light border border-amberSoft-border text-amberSoft-text text-xs sm:text-sm font-medium mb-3">
+            <span>👀 Pay special attention to this one: <strong>${q.subtopic}</strong></span>
+          </div>`
+        : '';
+
+      document.getElementById('question-prompt').innerHTML = `${watchBannerHtml}<div>${q.prompt}</div>`;
       document.getElementById('question-expression').innerHTML = q.expressionHtml;
 
       let html = '';
@@ -2462,21 +2787,36 @@
     function renderOnScreenKeypad(mode, variable) {
       if (mode === 'numeric') {
         return `
-          <div class="max-w-xs mx-auto grid grid-cols-3 gap-2 pt-1" role="group" aria-label="Number keypad">
-            ${['1', '2', '3', '4', '5', '6', '7', '8', '9']
-              .map(
-                (n) =>
-                  `<button type="button" data-pad-insert="${n}" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl sm:text-2xl font-semibold text-ink soft-transition">${n}</button>`
-              )
-              .join('')}
+          <div class="max-w-xs mx-auto grid grid-cols-4 gap-2 pt-1" role="group" aria-label="Number, fraction, and decimal keypad">
+            <button type="button" data-pad-insert="1" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">1</button>
+            <button type="button" data-pad-insert="2" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">2</button>
+            <button type="button" data-pad-insert="3" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">3</button>
             <button type="button" data-pad-insert="${RAISED_MINUS}" class="numpad-key rounded-xl bg-amberSoft-light/70 border border-amberSoft-border hover:bg-amberSoft-light flex flex-col items-center justify-center text-ink soft-transition">
               <span class="text-xl font-bold leading-none">${RAISED_MINUS}</span>
-              <span class="text-[11px] text-amberSoft-text font-medium mt-0.5 leading-none">neg</span>
+              <span class="text-[10px] text-amberSoft-text font-medium mt-0.5 leading-none">neg</span>
             </button>
-            <button type="button" data-pad-insert="0" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl sm:text-2xl font-semibold text-ink soft-transition">0</button>
+
+            <button type="button" data-pad-insert="4" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">4</button>
+            <button type="button" data-pad-insert="5" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">5</button>
+            <button type="button" data-pad-insert="6" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">6</button>
+            <button type="button" data-pad-insert="/" class="numpad-key rounded-xl bg-sage-light/70 border border-sage-border hover:bg-sage-light flex flex-col items-center justify-center text-sage-dark soft-transition">
+              <span class="text-xl font-bold leading-none">/</span>
+              <span class="text-[10px] font-medium mt-0.5 leading-none">frac</span>
+            </button>
+
+            <button type="button" data-pad-insert="7" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">7</button>
+            <button type="button" data-pad-insert="8" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">8</button>
+            <button type="button" data-pad-insert="9" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">9</button>
+            <button type="button" data-pad-insert="." class="numpad-key rounded-xl bg-sage-light/70 border border-sage-border hover:bg-sage-light flex flex-col items-center justify-center text-sage-dark soft-transition">
+              <span class="text-xl font-bold leading-none">.</span>
+              <span class="text-[10px] font-medium mt-0.5 leading-none">dec</span>
+            </button>
+
+            <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border text-xs sm:text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
+            <button type="button" data-pad-insert="0" class="col-span-2 numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage hover:bg-canvas text-xl font-semibold text-ink soft-transition">0</button>
             <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition">
               <span class="text-lg font-semibold leading-none">⌫</span>
-              <span class="text-[11px] font-medium mt-0.5 leading-none">back</span>
+              <span class="text-[10px] font-medium mt-0.5 leading-none">back</span>
             </button>
           </div>
         `;
@@ -2507,22 +2847,22 @@
           </div>
         `;
       }
-
-      // Algebra & Equation keypad
-      const bottomLeftKey =
-        mode === 'equation'
-          ? `<button type="button" data-pad-insert=" = " class="numpad-key rounded-xl bg-sage-light/80 border border-sage-border hover:bg-sage-light text-xl font-semibold text-sage-dark soft-transition">=</button>`
-          : `<button type="button" data-pad-insert="${variable}" class="numpad-key rounded-xl bg-sage-light/80 border border-sage-border hover:bg-sage-light text-xl italic font-semibold text-sage-dark soft-transition">${variable}</button>`;
-
-      const extraVarRow =
+      // Algebra & Equation keypad (includes decimal and fraction keys)
+      const utilityRow =
         mode === 'equation'
           ? `
-            <div class="max-w-sm mx-auto grid grid-cols-2 gap-2 pt-1">
-              <button type="button" data-pad-insert="${variable}" class="numpad-key rounded-xl bg-sage-light/80 border border-sage-border hover:bg-sage-light text-xl italic font-semibold text-sage-dark soft-transition">${variable}</button>
+            <div class="max-w-sm mx-auto grid grid-cols-3 gap-2 pt-1">
+              <button type="button" data-pad-insert=" = " class="numpad-key rounded-xl bg-sage-light/80 border border-sage-border hover:bg-sage-light text-xl font-semibold text-sage-dark soft-transition">=</button>
               <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
+              <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition"><span class="text-lg font-semibold leading-none">⌫</span><span class="text-[10px] mt-0.5">back</span></button>
             </div>
           `
-          : '';
+          : `
+            <div class="max-w-sm mx-auto grid grid-cols-2 gap-2 pt-1">
+              <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
+              <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition"><span class="text-lg font-semibold leading-none">⌫</span><span class="text-[10px] mt-0.5">back</span></button>
+            </div>
+          `;
 
       return `
         <div class="max-w-sm mx-auto grid grid-cols-4 gap-2 pt-1" role="group" aria-label="Algebra keypad">
@@ -2541,12 +2881,12 @@
           <button type="button" data-pad-insert="9" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">9</button>
           <button type="button" data-pad-insert="${RAISED_MINUS}" class="numpad-key rounded-xl bg-amberSoft-light/70 border border-amberSoft-border hover:bg-amberSoft-light flex flex-col items-center justify-center text-ink soft-transition"><span class="text-xl font-bold leading-none">${RAISED_MINUS}</span><span class="text-[10px] text-amberSoft-text mt-0.5">neg</span></button>
 
-          ${bottomLeftKey}
+          <button type="button" data-pad-insert="${variable}" class="numpad-key rounded-xl bg-sage-light/80 border border-sage-border hover:bg-sage-light text-xl italic font-semibold text-sage-dark soft-transition">${variable}</button>
           <button type="button" data-pad-insert="0" class="numpad-key rounded-xl bg-white border border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">0</button>
-          <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
-          <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition"><span class="text-lg font-semibold leading-none">⌫</span><span class="text-[10px] mt-0.5">back</span></button>
+          <button type="button" data-pad-insert="." class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-sage flex flex-col items-center justify-center text-ink soft-transition"><span class="text-xl font-bold leading-none">.</span><span class="text-[10px] text-inkMuted mt-0.5">dec</span></button>
+          <button type="button" data-pad-insert="/" class="numpad-key rounded-xl bg-canvas border border-borderSoft hover:border-sage flex flex-col items-center justify-center text-ink soft-transition"><span class="text-xl font-bold leading-none">/</span><span class="text-[10px] text-inkMuted mt-0.5">frac</span></button>
         </div>
-        ${extraVarRow}
+        ${utilityRow}
       `;
     }
 
@@ -2630,7 +2970,8 @@
         showStepTransitionNote(choice.feedback);
       } else {
         state.tries += 1;
-        showGentleFeedback(false, 'Not quite yet', choice.feedback);
+        flagSubtopicNeedsAttention(q.subtopic);
+        showGentleFeedback(false, 'Not quite yet', choice.feedback, q.subtopic);
       }
     }
 
@@ -2659,16 +3000,17 @@
       }
 
       if (step.type === 'numeric' || step.type === 'solve_var') {
-        const parsed = parseSignedInteger(raw);
+        const parsed = parseSignedNumber(raw);
         if (parsed === null) {
-          showGentleFeedback(false, 'Check your number', 'Enter a whole number (use ⁻ for negative numbers).');
+          showGentleFeedback(false, 'Check your number', 'Enter a whole number, decimal, or fraction (use ⁻ for negative numbers).');
           return;
         }
-        if (parsed === step.answer) {
+        if (numbersApproximatelyEqual(parsed, step.answer)) {
           advanceOrCompleteQuestion('');
         } else {
           state.tries += 1;
-          showGentleFeedback(false, 'Not quite — try again', step.hint);
+          flagSubtopicNeedsAttention(q.subtopic);
+          showGentleFeedback(false, 'Not quite — try again', step.hint, q.subtopic);
         }
         return;
       }
@@ -2679,18 +3021,22 @@
           showGentleFeedback(
             false,
             'Check your expression format',
-            `Use numbers, + or -, and the letter ${step.variable}.`
+            `Use numbers (or fractions/decimals), + or -, and the letter ${step.variable}.`
           );
           return;
         }
-        if (parsed.coeff === step.coeff && parsed.constant === step.constant) {
+        if (
+          numbersApproximatelyEqual(parsed.coeff, step.coeff) &&
+          numbersApproximatelyEqual(parsed.constant, step.constant)
+        ) {
           const extraNote = parsed.usedPlusNegative
             ? `This is correct! Note: it is even better written with a minus sign: <strong>${step.canonical}</strong>.`
             : '';
           advanceOrCompleteQuestion(extraNote);
         } else {
           state.tries += 1;
-          showGentleFeedback(false, 'Not quite — try again', step.hint);
+          flagSubtopicNeedsAttention(q.subtopic);
+          showGentleFeedback(false, 'Not quite — try again', step.hint, q.subtopic);
         }
         return;
       }
@@ -2706,9 +3052,9 @@
           return;
         }
         if (
-          parsed.coeff === step.expectedCoeff &&
-          parsed.constant === step.expectedConstant &&
-          parsed.rhs === step.expectedRhs
+          numbersApproximatelyEqual(parsed.coeff, step.expectedCoeff) &&
+          numbersApproximatelyEqual(parsed.constant, step.expectedConstant) &&
+          numbersApproximatelyEqual(parsed.rhs, step.expectedRhs)
         ) {
           state.stepIndex += 1;
           renderCurrentQuestionStep();
@@ -2718,7 +3064,8 @@
           showStepTransitionNote(note);
         } else {
           state.tries += 1;
-          showGentleFeedback(false, 'Not quite — try again', step.hint);
+          flagSubtopicNeedsAttention(q.subtopic);
+          showGentleFeedback(false, 'Not quite — try again', step.hint, q.subtopic);
         }
         return;
       }
@@ -2732,7 +3079,8 @@
           showStepTransitionNote(`Great! ${step.canonicalSub} shows x replaced inside parentheses.`);
         } else {
           state.tries += 1;
-          showGentleFeedback(false, 'Check the parentheses', step.hint);
+          flagSubtopicNeedsAttention(q.subtopic);
+          showGentleFeedback(false, 'Check the parentheses', step.hint, q.subtopic);
         }
       }
     }
@@ -2751,6 +3099,9 @@
       // Entire question completed!
       state.questionCompleted = true;
       const firstTryCorrect = state.tries === 0;
+      if (firstTryCorrect) {
+        clearSubtopicWatchIfMastered(q.subtopic);
+      }
       recordAttempt(firstTryCorrect);
 
       const checkLine = q.checkSummary
@@ -2759,6 +3110,10 @@
       const noteLine = extraNoteHtml
         ? `<p class="text-sm text-ink mt-1.5">${extraNoteHtml}</p>`
         : '';
+      const subtopicNoteLine =
+        !firstTryCorrect && q.subtopic
+          ? `<p class="text-xs sm:text-sm text-amberSoft-text bg-white/85 border border-amberSoft-border rounded-lg px-3 py-1.5 mt-1">💡 Tip: Pay extra attention to <strong>${q.subtopic}</strong> — we'll give you a gentle heads-up when another one like this appears.</p>`
+          : '';
 
       const isLastInSet = state.questionIndex + 1 >= QUESTIONS_PER_SET;
       const nextBtnLabel = isLastInSet ? 'Finish Set →' : 'Next Question →';
@@ -2772,6 +3127,7 @@
           </div>
           ${checkLine}
           ${noteLine}
+          ${subtopicNoteLine}
           <button
             id="btn-next-question"
             type="button"
@@ -2783,16 +3139,21 @@
       `;
     }
 
-    function showGentleFeedback(isPositive, title, message) {
+    function showGentleFeedback(isPositive, title, message, subtopicLabel) {
       const feedbackEl = document.getElementById('feedback-area');
       feedbackEl.classList.remove('hidden');
       const boxStyle = isPositive
         ? 'bg-emeraldCalm-light border-emeraldCalm-border text-emeraldCalm-text'
         : 'bg-terracotta-light border-terracotta-border text-terracotta-text';
+      const subtopicCallout =
+        !isPositive && subtopicLabel
+          ? `<p class="text-xs font-medium mt-2 pt-2 border-t border-terracotta-border/60 text-ink">👀 Pay attention to this type: <strong>${subtopicLabel}</strong></p>`
+          : '';
       feedbackEl.innerHTML = `
         <div class="rounded-xl border px-4 py-3.5 ${boxStyle} animate-gentle-in">
           <p class="font-semibold text-sm sm:text-base">${title}</p>
           <p class="text-sm mt-0.5 leading-relaxed">${message}</p>
+          ${subtopicCallout}
         </div>
       `;
     }
@@ -2819,6 +3180,7 @@
         studentName: state.activeStudent.name,
         topicId: state.currentTopic.id,
         topicTitle: state.currentTopic.title,
+        subtopic: state.currentQuestion.subtopic || '',
         questionText: state.currentQuestion.plainText,
         firstTryCorrect: Boolean(firstTryCorrect),
         triesUsed: state.tries + 1,
@@ -2880,7 +3242,7 @@
       if (Array.isArray(data.roster)) {
         mergeRemoteRoster(data.roster);
       }
-      if (data.teacherPasscode && /^\d{4}$/.test(String(data.teacherPasscode).trim())) {
+      if (data.teacherPasscode && /^[a-zA-Z0-9]{4,20}$/.test(String(data.teacherPasscode).trim())) {
         state.teacherPasscode = String(data.teacherPasscode).trim();
       }
       if (Array.isArray(data.attempts)) {
@@ -3657,8 +4019,8 @@ function jsonResponse(obj) {
 
         const pinInput = document.getElementById('input-teacher-passcode');
         const newPin = pinInput ? pinInput.value.trim() : state.teacherPasscode;
-        if (!/^\d{4}$/.test(newPin)) {
-          showRosterBanner('Teacher passcode must be exactly 4 digits.', true);
+        if (!/^[a-zA-Z0-9]{4,20}$/.test(newPin)) {
+          showRosterBanner('Teacher passcode must be 4 to 20 letters and/or numbers (no spaces or symbols).', true);
           return;
         }
 
