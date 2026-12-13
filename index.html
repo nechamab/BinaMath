@@ -87,6 +87,8 @@
     .answer-box-active {
       border-color: #2F7E74 !important;
       box-shadow: 0 0 0 3px rgba(47, 126, 116, 0.16);
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
     }
 
     /* Tactile on-screen Number Pad keys */
@@ -155,6 +157,15 @@
       display: grid;
       grid-template-columns: 1fr 2.4rem 1fr;
       align-items: center;
+    }
+
+    /* Interactive coordinate grid tap targets */
+    .grid-tap-point {
+      cursor: pointer;
+      transition: r 0.12s ease, fill 0.12s ease;
+    }
+    .grid-tap-point:hover {
+      fill: rgba(47, 126, 116, 0.25);
     }
   </style>
 </head>
@@ -1013,8 +1024,8 @@
       {
         id: 'integers',
         number: 1,
-        title: 'Integer, fraction & decimal (+ and −)',
-        shortDesc: 'Add and subtract positive and negative integers, fractions, and decimals.',
+        title: 'Integer addition and subtraction',
+        shortDesc: 'Add and subtract positive and negative integers.',
         rule: 'Same signs: add and keep the sign. Different signs: subtract and keep the sign of the bigger number. For subtraction, Keep–Change–Flip first.',
       },
       {
@@ -1030,7 +1041,7 @@
         number: 3,
         title: 'Distribute to clear parentheses',
         shortDesc: 'Multiply the outside number by every term inside the parentheses.',
-        rule: 'Multiply the outside number by BOTH terms inside the parentheses. Watch negative signs, fractions, and decimals carefully.',
+        rule: 'Multiply the outside number by BOTH terms inside the parentheses. Watch negative signs carefully.',
       },
       {
         id: 'dist_combine',
@@ -1050,7 +1061,7 @@
         id: 'one_step_mul_div',
         number: 6,
         title: 'One-step equations (× and ÷)',
-        shortDesc: 'Undo multiplication or division on both sides (whole numbers, fractions & decimals).',
+        shortDesc: 'Undo multiplication or division on both sides with friendly whole numbers.',
         rule: 'Undo multiplication with division (or division with multiplication) on BOTH sides, and check in parentheses.',
       },
       {
@@ -1067,30 +1078,41 @@
         shortDesc: 'Undo + or − first, then undo × or ÷ on both sides with aligned = signs.',
         rule: 'Step 1: Undo + or − on BOTH sides first. Step 2: Undo × or ÷ on BOTH sides. Keep the equals signs lined up.',
       },
+      {
+        id: 'slope_intercept_id',
+        number: 9,
+        title: 'Find slope (m) and y-intercept (b)',
+        shortDesc: 'Identify the slope m and starting number b from y = mx + b.',
+        rule: 'In y = mx + b, m is the slope (how much y goes up for every 1 step of x) and b is the y-intercept (where the line starts at x = 0). Keep the sign in front of each number.',
+      },
+      {
+        id: 'sub_find_y',
+        number: 10,
+        title: 'Substitute x to find y (y = mx + b)',
+        shortDesc: 'Plug in the given x value using parentheses to find y.',
+        rule: 'An equation with x and y is a rule: pick x, it gives y. Replace x using parentheses first, multiply next, then add or subtract.',
+      },
+      {
+        id: 'table_and_steps',
+        number: 11,
+        title: 'Make a table & count steps (y = mx + b)',
+        shortDesc: 'Fill in the x / y table or step boxes and watch the points plot on the graph.',
+        rule: 'Start at x = 0 where y = b, giving (0, b). Each time x goes up by 1, y goes up by the slope m.',
+      },
+      {
+        id: 'graph_line',
+        number: 12,
+        title: 'Graph the line from y = mx + b',
+        shortDesc: 'Start at b on the y-axis, go up m and right 1, and plot the points on the grid.',
+        rule: '1. Start at b on the y-axis: place a dot at (0, b).  2. Go up m and right 1 to place the next dots.',
+      },
     ];
 
     // =========================================================
-    // 2. APPLICATION STATE & STORAGE HELPERS
+    // 2. APPLICATION STATE & LOCAL STORAGE
     // =========================================================
-    function isValidTeacherPasscode(val) {
-      return typeof val === 'string' && /^[a-zA-Z0-9!@#$%^&*._-]{4,24}$/.test(val.trim());
-    }
-
     function cloneDefaultRoster() {
-      return DEFAULT_ROSTER.map((s) => ({ ...s }));
-    }
-
-    function getOrCreateDeviceUuid() {
-      try {
-        let id = localStorage.getItem(STORAGE_KEYS.DEVICE_UUID);
-        if (!id) {
-          id = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-          localStorage.setItem(STORAGE_KEYS.DEVICE_UUID, id);
-        }
-        return id;
-      } catch (e) {
-        return 'dev_' + Math.random().toString(36).slice(2, 10);
-      }
+      return DEFAULT_ROSTER.map((item) => ({ ...item }));
     }
 
     const state = {
@@ -1099,9 +1121,11 @@
       sheetUrl: DEFAULT_GOOGLE_SHEET_URL,
       attempts: [],
       pairedStudentId: '',
-      deviceUuid: getOrCreateDeviceUuid(),
-      currentStudent: null,
+      deviceUuid: '',
+      recentQuestions: {},
+      subtopicWatch: {},
       enteredCode: '',
+      currentStudent: null,
       currentTopic: null,
       questionIndex: 0,
       currentQuestion: null,
@@ -1109,54 +1133,65 @@
       firstTryFlag: true,
       triesUsed: 1,
       inputCaretPos: 0,
-      recentQuestions: {},
-      subtopicWatch: {},
-      sheetConnected: false,
       activeTeacherTab: 'progress',
+      syncState: 'checking',
     };
 
+    function getOrCreateDeviceUuid() {
+      try {
+        let id = localStorage.getItem(STORAGE_KEYS.DEVICE_UUID);
+        if (!id) {
+          id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          localStorage.setItem(STORAGE_KEYS.DEVICE_UUID, id);
+        }
+        return id;
+      } catch (_) {
+        return 'dev_session_' + Math.random().toString(36).slice(2, 8);
+      }
+    }
+
+    function isValidTeacherPasscode(pin) {
+      return typeof pin === 'string' && /^[^\s]{4,24}$/.test(pin);
+    }
+
     function loadLocalState() {
+      state.deviceUuid = getOrCreateDeviceUuid();
       try {
         const savedRoster = localStorage.getItem(STORAGE_KEYS.ROSTER);
         if (savedRoster) {
           const parsed = JSON.parse(savedRoster);
-          if (Array.isArray(parsed) && parsed.length === 10) {
-            state.roster = parsed.map((item, idx) => ({
-              id: DEFAULT_ROSTER[idx].id,
-              name: String(item.name || DEFAULT_ROSTER[idx].name),
-              code: /^\d{4}$/.test(String(item.code || '')) ? String(item.code) : DEFAULT_ROSTER[idx].code,
-              claimedDeviceId: String(item.claimedDeviceId || ''),
-            }));
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.roster = parsed;
           }
         }
-        const savedPass = localStorage.getItem(STORAGE_KEYS.PASSCODE);
-        if (savedPass && isValidTeacherPasscode(savedPass)) {
-          state.teacherPasscode = savedPass.trim();
+        const savedPin = localStorage.getItem(STORAGE_KEYS.PASSCODE);
+        if (savedPin && isValidTeacherPasscode(savedPin)) {
+          state.teacherPasscode = savedPin;
         }
-        const savedSheet = localStorage.getItem(STORAGE_KEYS.SHEET_URL);
-        if (savedSheet && savedSheet.startsWith('https://')) {
-          state.sheetUrl = savedSheet.trim();
+        const savedUrl = localStorage.getItem(STORAGE_KEYS.SHEET_URL);
+        if (savedUrl && savedUrl.startsWith('https://')) {
+          state.sheetUrl = savedUrl;
+        } else {
+          state.sheetUrl = DEFAULT_GOOGLE_SHEET_URL;
         }
         const savedAttempts = localStorage.getItem(STORAGE_KEYS.ATTEMPTS);
         if (savedAttempts) {
           const parsedAtt = JSON.parse(savedAttempts);
-          if (Array.isArray(parsedAtt)) state.attempts = parsedAtt;
+          if (Array.isArray(parsedAtt)) {
+            state.attempts = parsedAtt;
+          }
         }
-        const pairedId = localStorage.getItem(STORAGE_KEYS.PAIRED_STUDENT_ID);
-        if (pairedId) state.pairedStudentId = pairedId;
-
+        state.pairedStudentId = localStorage.getItem(STORAGE_KEYS.PAIRED_STUDENT_ID) || '';
         const savedRecent = localStorage.getItem(STORAGE_KEYS.RECENT_QUESTIONS);
         if (savedRecent) {
-          const parsedRecent = JSON.parse(savedRecent);
-          if (parsedRecent && typeof parsedRecent === 'object') state.recentQuestions = parsedRecent;
+          state.recentQuestions = JSON.parse(savedRecent) || {};
         }
         const savedWatch = localStorage.getItem(STORAGE_KEYS.SUBTOPIC_WATCH);
         if (savedWatch) {
-          const parsedWatch = JSON.parse(savedWatch);
-          if (parsedWatch && typeof parsedWatch === 'object') state.subtopicWatch = parsedWatch;
+          state.subtopicWatch = JSON.parse(savedWatch) || {};
         }
-      } catch (e) {
-        console.warn('Could not read local storage:', e);
+      } catch (err) {
+        console.warn('Could not read local storage:', err);
       }
     }
 
@@ -1164,52 +1199,31 @@
       try {
         localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(state.roster));
         localStorage.setItem(STORAGE_KEYS.PASSCODE, state.teacherPasscode);
-        localStorage.setItem(STORAGE_KEYS.SHEET_URL, state.sheetUrl || '');
+        localStorage.setItem(STORAGE_KEYS.SHEET_URL, state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL);
         localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(state.attempts));
         localStorage.setItem(STORAGE_KEYS.PAIRED_STUDENT_ID, state.pairedStudentId || '');
         localStorage.setItem(STORAGE_KEYS.RECENT_QUESTIONS, JSON.stringify(state.recentQuestions));
         localStorage.setItem(STORAGE_KEYS.SUBTOPIC_WATCH, JSON.stringify(state.subtopicWatch));
-      } catch (e) {
-        console.warn('Could not save local storage:', e);
+      } catch (err) {
+        console.warn('Could not save local storage:', err);
       }
     }
 
-    function mergeRemoteRoster(remoteList) {
-      if (!Array.isArray(remoteList) || remoteList.length === 0) return;
-      state.roster = state.roster.map((localItem) => {
-        const match = remoteList.find((r) => r && r.id === localItem.id);
-        if (!match) return localItem;
-        return {
-          id: localItem.id,
-          name: String(match.name || localItem.name),
-          code: /^\d{4}$/.test(String(match.code || '')) ? String(match.code) : localItem.code,
-          claimedDeviceId: String(match.claimedDeviceId || ''),
-        };
-      });
-    }
-
     // =========================================================
-    // 3. GOOGLE SHEET SYNC ENGINE (REDIRECT-SAFE GET CALLS)
+    // 3. GOOGLE SHEET SYNC & 1-TO-1 DEVICE PAIRING
     // =========================================================
     function getAppsScriptTemplate() {
       return [
-        'function doGet(e) {',
-        '  return handleRequest(e);',
-        '}',
-        '',
-        'function doPost(e) {',
-        '  return handleRequest(e);',
-        '}',
+        'function doGet(e) { return handleRequest(e); }',
+        'function doPost(e) { return handleRequest(e); }',
         '',
         'function handleRequest(e) {',
         '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
         '  var configSheet = ss.getSheetByName("Config") || ss.insertSheet("Config");',
         '  var attemptsSheet = ss.getSheetByName("Attempts") || ss.insertSheet("Attempts");',
-        '  var expectedHeaders = ["timestamp","studentId","studentName","topicId","topicTitle","questionText","firstTryCorrect","triesUsed","answerGiven","subtopic","id"];',
+        '  var expectedHeaders = ["Timestamp","StudentID","StudentName","TopicID","TopicTitle","Question","FirstTryCorrect","TriesUsed","answergiven","subtopic","id"];',
         '  if (attemptsSheet.getLastRow() === 0) {',
         '    attemptsSheet.appendRow(expectedHeaders);',
-        '  } else if (attemptsSheet.getLastRow() === 1 && String(attemptsSheet.getRange(1, 1).getValue() || "").trim() !== "timestamp") {',
-        '    attemptsSheet.getRange(1, 1, 1, expectedHeaders.length).setValues([expectedHeaders]);',
         '  }',
         '  var params = (e && e.parameter) ? e.parameter : {};',
         '  var action = params.action || "sync_all";',
@@ -1248,6 +1262,18 @@
         '      }',
         '    }',
         '    return jsonResponse({ ok: true, claimedDeviceId: deviceId });',
+        '  }',
+        '',
+        '  if (action === "unclaim_device") {',
+        '    var targetId = String(params.studentId || "");',
+        '    var cRows = configSheet.getDataRange().getValues();',
+        '    for (var j = 1; j < cRows.length; j++) {',
+        '      if (String(cRows[j][0]) === targetId) {',
+        '        configSheet.getRange(j + 1, 4).setValue("");',
+        '      }',
+        '    }',
+        '    SpreadsheetApp.flush();',
+        '    return jsonResponse({ ok: true });',
         '  }',
         '',
         '  if (action === "log_attempt") {',
@@ -1291,36 +1317,20 @@
         '  var attRows = attemptsSheet.getDataRange().getValues();',
         '  var attemptsOut = [];',
         '  for (var a = 1; a < attRows.length; a++) {',
-        '    var isShiftedIdFirst = String(attRows[a][0] || "").indexOf("att_") === 0;',
-        '    if (isShiftedIdFirst && attRows[a][2]) {',
-        '      attemptsOut.push({',
-        '        id: String(attRows[a][0]),',
-        '        timestamp: String(attRows[a][1] || ""),',
-        '        studentId: String(attRows[a][2] || ""),',
-        '        studentName: String(attRows[a][3] || ""),',
-        '        topicId: String(attRows[a][4] || ""),',
-        '        topicTitle: String(attRows[a][5] || ""),',
-        '        questionText: String(attRows[a][6] || ""),',
-        '        answerGiven: String(attRows[a][7] || ""),',
-        '        firstTryCorrect: String(attRows[a][8]).toUpperCase() === "TRUE",',
-        '        triesUsed: Number(attRows[a][9] || 1),',
-        '        subtopic: String(attRows[a][10] || "")',
-        '      });',
-        '    } else if (attRows[a][1]) {',
-        '      attemptsOut.push({',
-        '        id: String(attRows[a][10] || ("row_" + a + "_" + String(attRows[a][0] || ""))),',
-        '        timestamp: String(attRows[a][0] || ""),',
-        '        studentId: String(attRows[a][1] || ""),',
-        '        studentName: String(attRows[a][2] || ""),',
-        '        topicId: String(attRows[a][3] || ""),',
-        '        topicTitle: String(attRows[a][4] || ""),',
-        '        questionText: String(attRows[a][5] || ""),',
-        '        firstTryCorrect: String(attRows[a][6]).toUpperCase() === "TRUE",',
-        '        triesUsed: Number(attRows[a][7] || 1),',
-        '        answerGiven: String(attRows[a][8] || ""),',
-        '        subtopic: String(attRows[a][9] || "")',
-        '      });',
-        '    }',
+        '    if (!attRows[a][1] && !attRows[a][2]) continue;',
+        '    attemptsOut.push({',
+        '      timestamp: String(attRows[a][0] || ""),',
+        '      studentId: String(attRows[a][1] || ""),',
+        '      studentName: String(attRows[a][2] || ""),',
+        '      topicId: String(attRows[a][3] || ""),',
+        '      topicTitle: String(attRows[a][4] || ""),',
+        '      questionText: String(attRows[a][5] || ""),',
+        '      firstTryCorrect: String(attRows[a][6]).toUpperCase() === "TRUE",',
+        '      triesUsed: Number(attRows[a][7]) || 1,',
+        '      answerGiven: String(attRows[a][8] || ""),',
+        '      subtopic: String(attRows[a][9] || ""),',
+        '      id: String(attRows[a][10] || ("row_" + a))',
+        '    });',
         '  }',
         '',
         '  return jsonResponse({ ok: true, roster: rosterOut, teacherPasscode: teacherPinOut, attempts: attemptsOut });',
@@ -1332,181 +1342,217 @@
       ].join('\n');
     }
 
-    async function sheetApiCall(paramsObj) {
-      if (!state.sheetUrl || !state.sheetUrl.startsWith('https://')) {
-        return null;
-      }
-      try {
-        const url = new URL(state.sheetUrl);
-        Object.keys(paramsObj).forEach((k) => {
-          url.searchParams.set(k, paramsObj[k]);
-        });
-        url.searchParams.set('_t', String(Date.now()));
-        const resp = await fetch(url.toString(), {
-          method: 'GET',
-          cache: 'no-store',
-        });
-        if (!resp.ok) return null;
-        const data = await resp.json();
-        state.sheetConnected = Boolean(data && data.ok !== false);
-        updateSyncBadges();
-        return data;
-      } catch (err) {
-        console.warn('Google Sheet request failed:', err);
-        state.sheetConnected = false;
-        updateSyncBadges();
-        return null;
-      }
-    }
-
     function updateSyncBadges() {
       const topBadge = document.getElementById('teacher-sync-status');
-      const tabBadge = document.getElementById('firebase-status-badge');
-      if (state.sheetConnected) {
+      const hostBadge = document.getElementById('firebase-status-badge');
+      if (state.syncState === 'connected') {
         if (topBadge) {
-          topBadge.textContent = '✓ Sheet Connected';
+          topBadge.textContent = '✓ Google Sheet Synced';
           topBadge.className =
             'px-3 py-1.5 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-xs sm:text-sm font-medium';
         }
-        if (tabBadge) {
-          tabBadge.textContent = '✓ Connected';
-          tabBadge.className =
+        if (hostBadge) {
+          hostBadge.textContent = '✓ Connected to Google Sheet';
+          hostBadge.className =
             'px-3 py-1 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-xs font-semibold text-emeraldCalm-text';
         }
-      } else {
+      } else if (state.syncState === 'offline') {
         if (topBadge) {
-          topBadge.textContent = 'Offline / Local Mode';
+          topBadge.textContent = 'Local Mode (Offline)';
           topBadge.className =
             'px-3 py-1.5 rounded-full bg-amberSoft-light border border-amberSoft-border text-amberSoft-text text-xs sm:text-sm font-medium';
         }
-        if (tabBadge) {
-          tabBadge.textContent = 'Not Connected Yet';
-          tabBadge.className =
-            'px-3 py-1 rounded-full bg-amberSoft-light border border-amberSoft-border text-xs font-semibold text-amberSoft-text';
+        if (hostBadge) {
+          hostBadge.textContent = 'Could Not Reach Sheet';
+          hostBadge.className =
+            'px-3 py-1 rounded-full bg-terracotta-light border border-terracotta-border text-xs font-semibold text-terracotta-text';
         }
       }
     }
 
     async function syncAllFromSheet() {
-      const data = await sheetApiCall({ action: 'sync_all' });
-      if (!data || !data.ok) return false;
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (!baseUrl) return false;
+      try {
+        const url = new URL(baseUrl);
+        url.searchParams.set('action', 'sync_all');
+        url.searchParams.set('_t', String(Date.now()));
+        const resp = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (!data || !data.ok) throw new Error('Invalid sync response');
 
-      if (Array.isArray(data.roster)) {
-        mergeRemoteRoster(data.roster);
-      }
-      if (data.teacherPasscode && isValidTeacherPasscode(String(data.teacherPasscode))) {
-        state.teacherPasscode = String(data.teacherPasscode).trim();
-      }
-      if (Array.isArray(data.attempts)) {
-        // Normalize and merge both legacy 8-column and newer 10-column sheet rows
-        const mapById = new Map();
-        data.attempts.forEach((rawAtt, idx) => {
-          if (!rawAtt) return;
-          let stId = String(rawAtt.studentId || '').trim();
-          let stName = String(rawAtt.studentName || '').trim();
-          let qText = String(rawAtt.questionText || '').trim();
-          let ansGiven = String(rawAtt.answerGiven || '').trim();
-          let firstTry = Boolean(rawAtt.firstTryCorrect);
+        if (Array.isArray(data.roster) && data.roster.length > 0) {
+          state.roster = data.roster.map((r, idx) => ({
+            id: r.id || `st_${idx + 1}`,
+            name: r.name || `Student ${idx + 1}`,
+            code: String(r.code || DEFAULT_ROSTER[idx]?.code || '1111'),
+            claimedDeviceId: r.claimedDeviceId || '',
+          }));
+        }
 
-          // Automatically map rows that used the earlier 8-column layout
-          if (stId && !stId.startsWith('st_')) {
-            const byName = state.roster.find(
-              (s) => s.name.toLowerCase() === stId.toLowerCase()
-            );
-            if (byName) {
-              stName = byName.name;
-              stId = byName.id;
-              qText = String(rawAtt.topicTitle || '');
-              firstTry = String(rawAtt.questionText || '').toUpperCase() === 'TRUE';
-              ansGiven = '';
-            }
-          }
+        if (data.teacherPasscode && isValidTeacherPasscode(String(data.teacherPasscode))) {
+          state.teacherPasscode = String(data.teacherPasscode);
+        }
 
-          if (!stId) return;
-          const normId =
-            rawAtt.id ||
-            `att_${rawAtt.timestamp || idx}_${stId}_${qText}`;
-          mapById.set(normId, {
-            ...rawAtt,
-            id: normId,
-            studentId: stId,
-            studentName: stName,
-            questionText: qText,
-            answerGiven: ansGiven,
-            firstTryCorrect: firstTry,
+        if (Array.isArray(data.attempts)) {
+          const mergedMap = new Map();
+          state.attempts.forEach((a) => {
+            const key = a.id || `${a.timestamp}_${a.studentId}_${a.questionText}`;
+            mergedMap.set(key, a);
           });
-        });
-        state.attempts.forEach((a) => {
-          if (a && a.id && !mapById.has(a.id)) {
-            mapById.set(a.id, a);
-          }
-        });
-        state.attempts = Array.from(mapById.values());
+          data.attempts.forEach((rawA, idx) => {
+            // Handle both aligned 11-column rows and any legacy shifted rows cleanly
+            let norm = { ...rawA };
+            if (String(norm.timestamp || '').startsWith('att_') && String(norm.studentId || '').includes('T')) {
+              norm = {
+                id: norm.timestamp,
+                timestamp: norm.studentId,
+                studentId: norm.studentName,
+                studentName: norm.topicId,
+                topicId: norm.topicTitle,
+                topicTitle: norm.questionText,
+                questionText: norm.firstTryCorrect ? String(norm.answerGiven || '') : String(norm.answerGiven || ''),
+                firstTryCorrect: String(norm.triesUsed).toUpperCase() === 'TRUE',
+                triesUsed: 1,
+                answerGiven: '',
+                subtopic: '',
+              };
+            } else if (!norm.timestamp && String(norm.studentId || '').includes('T')) {
+              norm = {
+                timestamp: norm.studentId,
+                studentId: norm.studentName,
+                studentName: norm.topicId,
+                topicId: norm.topicTitle,
+                topicTitle: norm.questionText,
+                questionText: String(norm.answerGiven || ''),
+                firstTryCorrect: Boolean(norm.firstTryCorrect),
+                triesUsed: norm.triesUsed || 1,
+                answerGiven: '',
+                subtopic: '',
+                id: norm.id || `legacy_${idx}`,
+              };
+            }
+            if (!norm.studentId) return;
+            const key = norm.id || `${norm.timestamp}_${norm.studentId}_${norm.questionText}`;
+            mergedMap.set(key, {
+              id: key,
+              timestamp: norm.timestamp || '',
+              studentId: norm.studentId,
+              studentName: norm.studentName || '',
+              topicId: norm.topicId || '',
+              topicTitle: norm.topicTitle || '',
+              questionText: norm.questionText || '',
+              answerGiven: norm.answerGiven || '',
+              firstTryCorrect: Boolean(norm.firstTryCorrect),
+              triesUsed: Number(norm.triesUsed) || 1,
+              subtopic: norm.subtopic || '',
+            });
+          });
+          state.attempts = Array.from(mergedMap.values());
+        }
+
+        state.syncState = 'connected';
+        saveLocalState();
+        updateSyncBadges();
+        return true;
+      } catch (err) {
+        console.warn('Sheet sync skipped/offline:', err);
+        state.syncState = 'offline';
+        updateSyncBadges();
+        return false;
       }
-      saveLocalState();
-      return true;
+    }
+
+    async function pushAttemptToSheet(attemptObj) {
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (!baseUrl || !attemptObj || attemptObj.studentId === 'st_test') return;
+      try {
+        const url = new URL(baseUrl);
+        url.searchParams.set('action', 'log_attempt');
+        url.searchParams.set('attempt', JSON.stringify(attemptObj));
+        await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      } catch (err) {
+        console.warn('Could not push attempt to sheet:', err);
+      }
     }
 
     async function pushRosterToSheet() {
-      return await sheetApiCall({
-        action: 'save_config',
-        roster: JSON.stringify(state.roster),
-        teacherPasscode: state.teacherPasscode,
-      });
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (!baseUrl) return { ok: false };
+      try {
+        const url = new URL(baseUrl);
+        url.searchParams.set('action', 'save_config');
+        url.searchParams.set('roster', JSON.stringify(state.roster));
+        url.searchParams.set('teacherPasscode', state.teacherPasscode);
+        const resp = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+        if (!resp.ok) return { ok: false };
+        return await resp.json();
+      } catch (err) {
+        console.warn('Could not save roster to sheet:', err);
+        return { ok: false };
+      }
     }
 
     async function verifyAndClaimStudentDevice(student) {
       if (!student || student.isTest) {
         return { ok: true };
       }
-      // First check local roster knowledge
-      if (student.claimedDeviceId && student.claimedDeviceId !== state.deviceUuid) {
-        return {
-          ok: false,
-          reason: `${student.name}'s account is already signed in on another laptop. Ask your teacher to reset her laptop link if needed.`,
-        };
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (baseUrl) {
+        try {
+          const url = new URL(baseUrl);
+          url.searchParams.set('action', 'claim_device');
+          url.searchParams.set('studentId', student.id);
+          url.searchParams.set('deviceId', state.deviceUuid);
+          const resp = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.ok === false) {
+              return {
+                ok: false,
+                reason: `${student.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`,
+              };
+            }
+          }
+        } catch (err) {
+          console.warn('Device claim check offline, continuing locally:', err);
+        }
       }
-      // Ask Google Sheet to claim or verify
-      const res = await sheetApiCall({
-        action: 'claim_device',
-        studentId: student.id,
-        deviceId: state.deviceUuid,
-      });
-      if (res && res.ok === false) {
-        student.claimedDeviceId = res.claimedDeviceId || 'other_device';
-        saveLocalState();
-        return {
-          ok: false,
-          reason: `${student.name}'s account is already signed in on another laptop. Ask your teacher to reset her laptop link if needed.`,
-        };
-      }
-      student.claimedDeviceId = state.deviceUuid;
+
       state.pairedStudentId = student.id;
+      const idx = state.roster.findIndex((s) => s.id === student.id);
+      if (idx >= 0) {
+        state.roster[idx].claimedDeviceId = state.deviceUuid;
+      }
       saveLocalState();
       return { ok: true };
     }
 
     async function resetStudentDeviceClaim(studentId) {
-      const target = state.roster.find((s) => s.id === studentId);
-      if (!target) return;
-      target.claimedDeviceId = '';
+      const idx = state.roster.findIndex((s) => s.id === studentId);
+      if (idx >= 0) {
+        state.roster[idx].claimedDeviceId = '';
+      }
       if (state.pairedStudentId === studentId) {
         state.pairedStudentId = '';
       }
       saveLocalState();
-      await pushRosterToSheet();
-    }
 
-    async function pushAttemptToSheet(attemptObj) {
-      if (!attemptObj || attemptObj.studentId === TEST_STUDENT.id) return;
-      await sheetApiCall({
-        action: 'log_attempt',
-        attempt: JSON.stringify(attemptObj),
-      });
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (!baseUrl) return;
+      try {
+        const url = new URL(baseUrl);
+        url.searchParams.set('action', 'unclaim_device');
+        url.searchParams.set('studentId', studentId);
+        await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      } catch (err) {
+        console.warn('Could not unclaim device on sheet:', err);
+      }
     }
 
     // =========================================================
-    // 4. MATH FORMATTING, FRACTION / DECIMAL ARITHMETIC & PARSERS
+    // 4. MATH FORMATTING, INTEGER ARITHMETIC & PARSERS
     // =========================================================
     function toRaisedMinus(str) {
       return String(str).replace(/(^|[\s=(+*/])-(\d|[a-zA-Z])/g, `$1${RAISED_MINUS}$2`);
@@ -1518,36 +1564,6 @@
         .replace(/−/g, '-')
         .replace(/–/g, '-')
         .trim();
-    }
-
-    function gcd(a, b) {
-      let x = Math.abs(Math.round(a));
-      let y = Math.abs(Math.round(b));
-      while (y !== 0) {
-        const t = y;
-        y = x % y;
-        x = t;
-      }
-      return x || 1;
-    }
-
-    function simplifyFrac(num, den) {
-      if (den < 0) {
-        num = -num;
-        den = -den;
-      }
-      if (num === 0) return { num: 0, den: 1, text: '0', value: 0 };
-      const g = gcd(num, den);
-      const sn = num / g;
-      const sd = den / g;
-      const text = sd === 1 ? String(sn) : `${sn}/${sd}`;
-      return { num: sn, den: sd, text, value: sn / sd };
-    }
-
-    function formatDisplayNumber(val) {
-      if (typeof val === 'string') return toRaisedMinus(val);
-      const rounded = Math.round(val * 10000) / 10000;
-      return toRaisedMinus(String(rounded));
     }
 
     function renderFractionHTML(numText, denText) {
@@ -1570,18 +1586,11 @@
       return `<div class="rounded-xl bg-canvas border border-borderSoft px-4 py-3.5 my-2">${htmlRows}</div>`;
     }
 
-    // Parse integer, decimal, or fraction (e.g., "-3/4", "⁻1.5", "12")
+    // Parse whole integer (e.g., "-4", "⁻12", "7")
     function parseNumericValue(rawStr) {
       const s = normalizeMinus(rawStr).replace(/\s+/g, '');
       if (!s) return null;
-      if (/^[+-]?\d+\/[+-]?\d+$/.test(s)) {
-        const parts = s.split('/');
-        const num = Number(parts[0]);
-        const den = Number(parts[1]);
-        if (den === 0 || Number.isNaN(num) || Number.isNaN(den)) return null;
-        return num / den;
-      }
-      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) {
+      if (/^[+-]?\d+$/.test(s)) {
         const n = Number(s);
         return Number.isNaN(n) ? null : n;
       }
@@ -1593,7 +1602,7 @@
       return Math.abs(a - b) < 1e-5;
     }
 
-    // Parse linear expression in one variable (e.g., "10m - 3", "20x + ⁻25", "1/2x + 3", "2.5x - 1")
+    // Parse linear expression in one variable with integer coefficients (e.g., "10m - 3", "20x + ⁻25")
     function parseLinearExpr(rawStr, variableChar) {
       let s = normalizeMinus(rawStr).replace(/\s+/g, '');
       if (!s) return null;
@@ -1601,7 +1610,6 @@
       s = s.replace(/\+-/g, '-').replace(/-\+/g, '-').replace(/--/g, '+');
 
       const v = variableChar || 'x';
-      // Ensure leading '+' for uniform term splitting
       if (s[0] !== '+' && s[0] !== '-') {
         s = '+' + s;
       }
@@ -1678,7 +1686,7 @@
     }
 
     // =========================================================
-    // 5. PROCEDURAL QUESTION GENERATORS (ALL 8 TOPICS)
+    // 5. PROCEDURAL QUESTION GENERATORS (ALL 12 TOPICS - INTEGERS ONLY)
     // =========================================================
     function randInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -1689,7 +1697,7 @@
     }
 
     function generateTopic1Integers() {
-      const mode = pickRandom(['add_int', 'sub_int', 'frac', 'dec']);
+      const mode = pickRandom(['add_int', 'sub_int']);
 
       if (mode === 'add_int') {
         let a = randInt(-14, 14);
@@ -1720,90 +1728,35 @@
         };
       }
 
-      if (mode === 'sub_int') {
-        let a = randInt(-12, 12);
-        let b = randInt(-12, 12);
-        if (a === 0) a = -5;
-        if (b === 0) b = -7;
-        const flippedB = -b;
-        const ans = a + flippedB;
-        const rewritten = toRaisedMinus(`${a} + ${flippedB}`);
-        return {
-          key: `t1_sub_${a}_${b}`,
-          subtopic: 'Subtracting integers (Keep–Change–Flip)',
-          prompt: 'Subtract using Keep–Change–Flip:',
-          expressionHTML: toRaisedMinus(`${a} - ${b}`),
-          questionText: toRaisedMinus(`${a} - ${b}`),
-          steps: [
-            {
-              type: 'rewrite_expr',
-              label: 'Step 1 of 2 — Rewrite as addition (Keep–Change–Flip):',
-              expectedExpr: `${a} + ${flippedB}`,
-              expectedDisplay: rewritten,
-              keypadMode: 'numeric_ops',
-              hint: `Keep ${toRaisedMinus(String(a))}, change subtraction (−) to addition (+), and flip ${toRaisedMinus(String(b))} to ${toRaisedMinus(String(flippedB))}.`,
-            },
-            {
-              type: 'numeric',
-              label: `Step 2 of 2 — Now add: ${rewritten} =`,
-              expected: ans,
-              expectedDisplay: toRaisedMinus(String(ans)),
-              keypadMode: 'numeric',
-              hint: `Now use the addition rule on ${rewritten}.`,
-            },
-          ],
-        };
-      }
-
-      if (mode === 'frac') {
-        const den = pickRandom([4, 5, 6, 8]);
-        let n1 = pickRandom([-7, -5, -3, -1, 1, 3, 5]);
-        let n2 = pickRandom([-5, -3, -1, 1, 3, 5]);
-        if (n1 > 0 && n2 > 0) n1 = -n1;
-        const isSub = Math.random() < 0.45;
-        const resNum = isSub ? n1 - n2 : n1 + n2;
-        const simp = simplifyFrac(resNum, den);
-        const opSym = isSub ? '-' : '+';
-        const expr = `${renderFractionHTML(String(n1), String(den))} <span class="mx-1">${opSym}</span> ${renderFractionHTML(String(n2), String(den))}`;
-        return {
-          key: `t1_frac_${n1}_${opSym}_${n2}_${den}`,
-          subtopic: 'Adding & subtracting signed fractions',
-          prompt: 'Calculate and simplify (enter as a fraction or whole number):',
-          expressionHTML: expr,
-          questionText: toRaisedMinus(`${n1}/${den} ${opSym} ${n2}/${den}`),
-          steps: [
-            {
-              type: 'numeric',
-              label: 'Answer:',
-              expected: simp.value,
-              expectedDisplay: toRaisedMinus(simp.text),
-              keypadMode: 'numeric',
-              hint: `Keep the common denominator ${den} and combine the numerators: ${toRaisedMinus(`${n1} ${opSym} ${n2} = ${resNum}`)}, then simplify ${toRaisedMinus(`${resNum}/${den}`)}.`,
-            },
-          ],
-        };
-      }
-
-      // Decimal mode
-      const d1 = pickRandom([-4.5, -3.2, -2.5, -1.8, 1.4, 2.5, 3.6]);
-      const d2 = pickRandom([-3.5, -2.4, -1.5, 1.2, 2.3, 4.1]);
-      const isSub = Math.random() < 0.45;
-      const ans = Math.round((isSub ? d1 - d2 : d1 + d2) * 100) / 100;
-      const opSym = isSub ? '-' : '+';
+      let a = randInt(-12, 12);
+      let b = randInt(-12, 12);
+      if (a === 0) a = -5;
+      if (b === 0) b = -7;
+      const flippedB = -b;
+      const ans = a + flippedB;
+      const rewritten = toRaisedMinus(`${a} + ${flippedB}`);
       return {
-        key: `t1_dec_${d1}_${opSym}_${d2}`,
-        subtopic: 'Adding & subtracting signed decimals',
-        prompt: 'Calculate:',
-        expressionHTML: toRaisedMinus(`${d1} ${opSym} ${d2}`),
-        questionText: toRaisedMinus(`${d1} ${opSym} ${d2}`),
+        key: `t1_sub_${a}_${b}`,
+        subtopic: 'Subtracting integers (Keep–Change–Flip)',
+        prompt: 'Subtract using Keep–Change–Flip:',
+        expressionHTML: toRaisedMinus(`${a} - ${b}`),
+        questionText: toRaisedMinus(`${a} - ${b}`),
         steps: [
           {
+            type: 'rewrite_expr',
+            label: 'Step 1 of 2 — Rewrite as addition (Keep–Change–Flip):',
+            expectedExpr: `${a} + ${flippedB}`,
+            expectedDisplay: rewritten,
+            keypadMode: 'numeric_ops',
+            hint: `Keep ${toRaisedMinus(String(a))}, change subtraction (−) to addition (+), and flip ${toRaisedMinus(String(b))} to ${toRaisedMinus(String(flippedB))}.`,
+          },
+          {
             type: 'numeric',
-            label: 'Answer:',
+            label: `Step 2 of 2 — Now add: ${rewritten} =`,
             expected: ans,
             expectedDisplay: toRaisedMinus(String(ans)),
             keypadMode: 'numeric',
-            hint: `Line up the decimal points and apply the integer sign rules to ${toRaisedMinus(`${d1} ${opSym} ${d2}`)}.`,
+            hint: `Now use the addition rule on ${rewritten}.`,
           },
         ],
       };
@@ -1811,75 +1764,11 @@
 
     function generateTopic2CombineLike() {
       const v = pickRandom(['x', 'm', 'n', 'a']);
-      const mode = pickRandom(['int', 'int', 'frac', 'dec']);
-
-      if (mode === 'frac') {
-        const den = pickRandom([2, 4]);
-        const c1 = pickRandom([1, 3]);
-        const c2 = pickRandom([1, 3]);
-        const k1 = randInt(2, 8);
-        const k2 = randInt(-7, -1);
-        const totalC = simplifyFrac(c1 + c2, den);
-        const totalK = k1 + k2;
-        const exprText = `${c1}/${den}${v} + ${k1} + ${c2}/${den}${v} - ${Math.abs(k2)}`;
-        const ansText = buildExpressionDisplay(totalC.text, totalK, v);
-        return {
-          key: `t2_frac_${c1}_${c2}_${den}_${k1}_${k2}_${v}`,
-          subtopic: 'Combining fraction like terms',
-          prompt: 'Combine like terms:',
-          expressionHTML: toRaisedMinus(exprText),
-          questionText: toRaisedMinus(exprText),
-          steps: [
-            {
-              type: 'expr',
-              variable: v,
-              label: 'Simplified expression:',
-              expectedExpr: `${totalC.value}${v} + ${totalK}`,
-              expectedDisplay: ansText,
-              keypadMode: 'algebra',
-              hint: `Combine the ${v} terms (${c1}/${den}${v} + ${c2}/${den}${v} = ${totalC.text}${v}) and combine the plain numbers (${k1} - ${Math.abs(k2)} = ${toRaisedMinus(String(totalK))}).`,
-            },
-          ],
-        };
-      }
-
-      if (mode === 'dec') {
-        const c1 = pickRandom([1.5, 2.5, 3.2, 4.5]);
-        const c2 = pickRandom([0.5, 1.5, -1.2, -1.5]);
-        const k1 = randInt(2, 9);
-        const k2 = randInt(-6, 6) || -3;
-        const sumC = Math.round((c1 + c2) * 100) / 100;
-        const sumK = k1 + k2;
-        const term2C = c2 >= 0 ? `+ ${c2}${v}` : `- ${Math.abs(c2)}${v}`;
-        const term2K = k2 >= 0 ? `+ ${k2}` : `- ${Math.abs(k2)}`;
-        const exprText = `${c1}${v} + ${k1} ${term2C} ${term2K}`;
-        const ansText = buildExpressionDisplay(sumC, sumK, v);
-        return {
-          key: `t2_dec_${c1}_${c2}_${k1}_${k2}_${v}`,
-          subtopic: 'Combining decimal like terms',
-          prompt: 'Combine like terms:',
-          expressionHTML: toRaisedMinus(exprText),
-          questionText: toRaisedMinus(exprText),
-          steps: [
-            {
-              type: 'expr',
-              variable: v,
-              label: 'Simplified expression:',
-              expectedExpr: `${sumC}${v} + ${sumK}`,
-              expectedDisplay: ansText,
-              keypadMode: 'algebra',
-              hint: `Combine ${c1}${v} and ${c2}${v} to get ${sumC}${v}, then combine ${k1} and ${k2} to get ${toRaisedMinus(String(sumK))}.`,
-            },
-          ],
-        };
-      }
-
-      // Integer coefficients
       const c1 = randInt(2, 9);
       let c2 = randInt(-6, 7);
       if (c2 === 0 || c1 + c2 === 0) c2 = 3;
       const k1 = randInt(-8, 9) || 5;
-      let k2 = randInt(-8, 8) || -4;
+      const k2 = randInt(-8, 8) || -4;
       const sumC = c1 + c2;
       const sumK = k1 + k2;
 
@@ -1891,7 +1780,7 @@
 
       return {
         key: `t2_int_${c1}_${k1}_${c2}_${k2}_${v}`,
-        subtopic: 'Combining integer like terms',
+        subtopic: 'Combining like terms',
         prompt: 'Combine like terms:',
         expressionHTML: toRaisedMinus(exprText),
         questionText: toRaisedMinus(exprText),
@@ -1911,68 +1800,8 @@
 
     function generateTopic3Distribute() {
       const v = pickRandom(['x', 'm', 'y']);
-      const mode = pickRandom(['pos_int', 'neg_int', 'frac_dec']);
-
-      if (mode === 'frac_dec') {
-        const useFrac = Math.random() < 0.5;
-        if (useFrac) {
-          const den = pickRandom([2, 3, 4]);
-          const innerC = den * randInt(2, 4);
-          const innerK = den * pickRandom([-4, -3, -2, 2, 3, 4]);
-          const outC = innerC / den;
-          const outK = innerK / den;
-          const signStr = innerK >= 0 ? `+ ${innerK}` : `- ${Math.abs(innerK)}`;
-          const exprText = `1/${den}(${innerC}${v} ${signStr})`;
-          const ansText = buildExpressionDisplay(outC, outK, v);
-          return {
-            key: `t3_frac_${den}_${innerC}_${innerK}_${v}`,
-            subtopic: 'Distributing a fraction',
-            prompt: 'Distribute to clear the parentheses:',
-            expressionHTML: toRaisedMinus(exprText),
-            questionText: toRaisedMinus(exprText),
-            steps: [
-              {
-                type: 'expr',
-                variable: v,
-                label: 'Expanded expression:',
-                expectedExpr: `${outC}${v} + ${outK}`,
-                expectedDisplay: ansText,
-                keypadMode: 'algebra',
-                hint: `Multiply 1/${den} by ${innerC}${v} (which is ${outC}${v}) and multiply 1/${den} by ${toRaisedMinus(String(innerK))} (which is ${toRaisedMinus(String(outK))}).`,
-              },
-            ],
-          };
-        } else {
-          const outer = 0.5;
-          const innerC = pickRandom([2, 4, 6, 8]);
-          const innerK = pickRandom([-8, -6, -4, 4, 6, 8]);
-          const outC = outer * innerC;
-          const outK = outer * innerK;
-          const signStr = innerK >= 0 ? `+ ${innerK}` : `- ${Math.abs(innerK)}`;
-          const exprText = `0.5(${innerC}${v} ${signStr})`;
-          const ansText = buildExpressionDisplay(outC, outK, v);
-          return {
-            key: `t3_dec_${innerC}_${innerK}_${v}`,
-            subtopic: 'Distributing a decimal',
-            prompt: 'Distribute to clear the parentheses:',
-            expressionHTML: toRaisedMinus(exprText),
-            questionText: toRaisedMinus(exprText),
-            steps: [
-              {
-                type: 'expr',
-                variable: v,
-                label: 'Expanded expression:',
-                expectedExpr: `${outC}${v} + ${outK}`,
-                expectedDisplay: ansText,
-                keypadMode: 'algebra',
-                hint: `0.5 is half: take half of ${innerC}${v} (${outC}${v}) and half of ${toRaisedMinus(String(innerK))} (${toRaisedMinus(String(outK))}).`,
-              },
-            ],
-          };
-        }
-      }
-
-      const outer = mode === 'neg_int' ? randInt(-6, -2) : randInt(2, 7);
+      const isNeg = Math.random() < 0.45;
+      const outer = isNeg ? randInt(-6, -2) : randInt(2, 7);
       const innerC = randInt(2, 6);
       const innerK = pickRandom([-7, -6, -5, -4, -3, 3, 4, 5, 6, 7]);
       const outC = outer * innerC;
@@ -2048,9 +1877,8 @@
     }
 
     function generateTopic5OneStepAddSub() {
-      const mode = pickRandom(['double_sign', 'double_sign', 'standard_int', 'frac_dec']);
+      const mode = pickRandom(['double_sign', 'standard_int']);
 
-      // 3-step flow for double-sign equations (e.g., x - ⁻6 = 13 or x + ⁻4 = 6)
       if (mode === 'double_sign') {
         const isMinusNeg = Math.random() < 0.55;
         const k = randInt(3, 9);
@@ -2129,111 +1957,6 @@
         };
       }
 
-      if (mode === 'frac_dec') {
-        const useDec = Math.random() < 0.5;
-        if (useDec) {
-          const isAdd = Math.random() < 0.5;
-          const k = pickRandom([1.5, 2.5, 3.5]);
-          const sol = pickRandom([2, 3.5, 4, 5.5, -2]);
-          const rhs = Math.round((isAdd ? sol + k : sol - k) * 100) / 100;
-          const leftEq = isAdd ? `x + ${k}` : `x - ${k}`;
-          const correctChoice = isAdd ? `Subtract ${k} from both sides` : `Add ${k} to both sides`;
-          const choices = [
-            `Add ${k} to both sides`,
-            `Subtract ${k} from both sides`,
-            `Multiply both sides by ${k}`,
-            `Divide both sides by ${k}`,
-          ];
-          return {
-            key: `t5_dec_${isAdd}_${k}_${rhs}`,
-            subtopic: 'One-step equations with decimals',
-            prompt: 'Solve for x:',
-            expressionHTML: alignedEqHTML([{ left: leftEq, right: String(rhs) }]),
-            questionText: toRaisedMinus(`${leftEq} = ${rhs}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 2 — What will you do to both sides?',
-                equationHTML: alignedEqHTML([{ left: leftEq, right: String(rhs) }]),
-                choices,
-                correctChoice,
-                hint: isAdd ? `Undo + ${k} by subtracting ${k} from both sides.` : `Undo - ${k} by adding ${k} to both sides.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 2 of 2 — Solve for x:',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: leftEq, right: String(rhs) },
-                  {
-                    left: isAdd ? `x + ${k} - ${k}` : `x - ${k} + ${k}`,
-                    right: isAdd ? `${rhs} - ${k}` : `${rhs} + ${k}`,
-                    muted: true,
-                  },
-                ],
-                expected: sol,
-                expectedDisplay: toRaisedMinus(String(sol)),
-                checkText: toRaisedMinus(`Check: (${sol}) ${isAdd ? '+' : '-'} ${k} = ${rhs}`),
-                keypadMode: 'numeric',
-                hint: `Calculate ${toRaisedMinus(`${rhs} ${isAdd ? '-' : '+'} ${k} = ${sol}`)}.`,
-              },
-            ],
-          };
-        } else {
-          const den = 4;
-          const kNum = pickRandom([1, 3]);
-          const solNum = pickRandom([1, 2, 3, -1]);
-          const isAdd = Math.random() < 0.5;
-          const rhsNum = isAdd ? solNum + kNum : solNum - kNum;
-          const simpSol = simplifyFrac(solNum, den);
-          const simpRhs = simplifyFrac(rhsNum, den);
-          const leftEq = isAdd ? `x + ${kNum}/${den}` : `x - ${kNum}/${den}`;
-          const correctChoice = isAdd ? `Subtract ${kNum}/${den} from both sides` : `Add ${kNum}/${den} to both sides`;
-          const choices = [
-            `Add ${kNum}/${den} to both sides`,
-            `Subtract ${kNum}/${den} from both sides`,
-            `Multiply both sides by ${den}`,
-            `Divide both sides by ${den}`,
-          ];
-          return {
-            key: `t5_frac_${isAdd}_${kNum}_${rhsNum}`,
-            subtopic: 'One-step equations with fractions',
-            prompt: 'Solve for x:',
-            expressionHTML: alignedEqHTML([{ left: leftEq, right: simpRhs.text }]),
-            questionText: toRaisedMinus(`${leftEq} = ${simpRhs.text}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 2 — What will you do to both sides?',
-                equationHTML: alignedEqHTML([{ left: leftEq, right: simpRhs.text }]),
-                choices,
-                correctChoice,
-                hint: isAdd ? `Subtract ${kNum}/${den} from both sides.` : `Add ${kNum}/${den} to both sides.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 2 of 2 — Solve for x (enter a fraction or decimal):',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: leftEq, right: simpRhs.text },
-                  {
-                    left: isAdd ? `x + ${kNum}/${den} - ${kNum}/${den}` : `x - ${kNum}/${den} + ${kNum}/${den}`,
-                    right: isAdd ? `${simpRhs.text} - ${kNum}/${den}` : `${simpRhs.text} + ${kNum}/${den}`,
-                    muted: true,
-                  },
-                ],
-                expected: simpSol.value,
-                expectedDisplay: toRaisedMinus(simpSol.text),
-                checkText: toRaisedMinus(`Check: (${simpSol.text}) ${isAdd ? '+' : '-'} ${kNum}/${den} = ${simpRhs.text}`),
-                keypadMode: 'numeric',
-                hint: `Combine the fractions on the right side to get ${toRaisedMinus(simpSol.text)}.`,
-              },
-            ],
-          };
-        }
-      }
-
-      // Standard integer one-step addition/subtraction
       const isAdd = Math.random() < 0.5;
       const k = randInt(4, 14);
       const sol = randInt(-9, 14) || 6;
@@ -2285,99 +2008,7 @@
     }
 
     function generateTopic6OneStepMulDiv() {
-      const mode = pickRandom(['mul_int', 'div_int', 'frac_dec']);
-
-      if (mode === 'frac_dec') {
-        const useFrac = Math.random() < 0.5;
-        if (useFrac) {
-          const den = pickRandom([2, 3, 4]);
-          const sol = randInt(-6, 9) || 5;
-          const leftEq = `1/${den}x`;
-          const correctChoice = `Multiply both sides by ${den}`;
-          return {
-            key: `t6_frac_${den}_${sol}`,
-            subtopic: 'One-step equations with fraction coefficients',
-            prompt: 'Solve for x:',
-            expressionHTML: alignedEqHTML([{ left: leftEq, right: String(sol) }]),
-            questionText: toRaisedMinus(`${leftEq} = ${sol}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 2 — What will you do to both sides?',
-                equationHTML: alignedEqHTML([{ left: leftEq, right: String(sol) }]),
-                choices: [
-                  `Multiply both sides by ${den}`,
-                  `Divide both sides by ${den}`,
-                  `Subtract ${den} from both sides`,
-                  `Add ${den} to both sides`,
-                ],
-                correctChoice,
-                hint: `1/${den}x means x divided by ${den}, so multiply both sides by ${den}.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 2 of 2 — Solve for x:',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: leftEq, right: String(sol) },
-                  { left: `${den} · 1/${den}x`, right: `${sol} · ${den}`, muted: true },
-                ],
-                expected: sol * den,
-                expectedDisplay: toRaisedMinus(String(sol * den)),
-                checkText: toRaisedMinus(`Check: 1/${den}(${sol * den}) = ${sol}`),
-                keypadMode: 'numeric',
-                hint: `Multiply ${toRaisedMinus(`${sol} · ${den} = ${sol * den}`)}.`,
-              },
-            ],
-          };
-        } else {
-          const coeff = pickRandom([0.5, 2.5]);
-          const sol = pickRandom([4, 6, 8, -4]);
-          const rhs = Math.round(coeff * sol * 100) / 100;
-          const leftEq = `${coeff}x`;
-          const correctChoice = `Divide both sides by ${coeff}`;
-          return {
-            key: `t6_dec_${coeff}_${sol}`,
-            subtopic: 'One-step equations with decimals',
-            prompt: 'Solve for x:',
-            expressionHTML: alignedEqHTML([{ left: leftEq, right: String(rhs) }]),
-            questionText: toRaisedMinus(`${leftEq} = ${rhs}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 2 — What will you do to both sides?',
-                equationHTML: alignedEqHTML([{ left: leftEq, right: String(rhs) }]),
-                choices: [
-                  `Divide both sides by ${coeff}`,
-                  `Multiply both sides by ${coeff}`,
-                  `Subtract ${coeff} from both sides`,
-                  `Add ${coeff} to both sides`,
-                ],
-                correctChoice,
-                hint: `${coeff}x means ${coeff} times x, so divide both sides by ${coeff}.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 2 of 2 — Solve for x:',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: leftEq, right: String(rhs) },
-                  {
-                    leftHTML: renderFractionHTML(`${coeff}x`, String(coeff)),
-                    rightHTML: renderFractionHTML(String(rhs), String(coeff)),
-                    muted: true,
-                  },
-                ],
-                expected: sol,
-                expectedDisplay: toRaisedMinus(String(sol)),
-                checkText: toRaisedMinus(`Check: ${coeff}(${sol}) = ${rhs}`),
-                keypadMode: 'numeric',
-                hint: `Divide ${toRaisedMinus(`${rhs} ÷ ${coeff} = ${sol}`)}.`,
-              },
-            ],
-          };
-        }
-      }
+      const mode = pickRandom(['mul_int', 'div_int']);
 
       if (mode === 'div_int') {
         const den = pickRandom([-4, -3, 3, 4, 5]);
@@ -2426,7 +2057,6 @@
         };
       }
 
-      // Multiplication with integers (including negative coefficients)
       const coeff = pickRandom([-5, -4, -3, 3, 4, 5, 6]);
       const sol = randInt(-8, 9) || 7;
       const rhs = coeff * sol;
@@ -2474,80 +2104,10 @@
     }
 
     function generateTopic7EvaluateExpr() {
-      const mode = pickRandom(['int', 'neg_x', 'frac_dec']);
-
-      if (mode === 'frac_dec') {
-        const useFrac = Math.random() < 0.5;
-        if (useFrac) {
-          const coeff = pickRandom([4, 6, 8]);
-          const k = randInt(-5, 7) || 3;
-          const xText = '1/2';
-          const ans = coeff * 0.5 + k;
-          const exprText = `${coeff}x ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
-          const plugged = `${coeff}(${xText}) ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
-          return {
-            key: `t7_frac_${coeff}_${k}`,
-            subtopic: 'Evaluating with a fraction value',
-            prompt: `Evaluate when x = ${xText}:`,
-            expressionHTML: toRaisedMinus(exprText),
-            questionText: toRaisedMinus(`${exprText} (x = ${xText})`),
-            steps: [
-              {
-                type: 'plug_in',
-                label: `Step 1 of 2 — Rewrite replacing x with (${xText}):`,
-                expectedPlugged: plugged,
-                expectedDisplay: toRaisedMinus(plugged),
-                keypadMode: 'algebra',
-                hint: `Write ${toRaisedMinus(plugged)} using parentheses around ${xText}.`,
-              },
-              {
-                type: 'numeric',
-                label: `Step 2 of 2 — Calculate ${toRaisedMinus(plugged)}:`,
-                expected: ans,
-                expectedDisplay: toRaisedMinus(String(ans)),
-                keypadMode: 'numeric',
-                hint: `First multiply ${coeff}(1/2) = ${coeff / 2}, then combine with ${toRaisedMinus(String(k))}.`,
-              },
-            ],
-          };
-        } else {
-          const coeff = pickRandom([2, 4, 6]);
-          const k = randInt(-4, 6) || 2;
-          const xVal = 1.5;
-          const ans = coeff * xVal + k;
-          const exprText = `${coeff}x ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
-          const plugged = `${coeff}(${xVal}) ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
-          return {
-            key: `t7_dec_${coeff}_${k}`,
-            subtopic: 'Evaluating with a decimal value',
-            prompt: `Evaluate when x = ${xVal}:`,
-            expressionHTML: toRaisedMinus(exprText),
-            questionText: toRaisedMinus(`${exprText} (x = ${xVal})`),
-            steps: [
-              {
-                type: 'plug_in',
-                label: `Step 1 of 2 — Rewrite replacing x with (${xVal}):`,
-                expectedPlugged: plugged,
-                expectedDisplay: toRaisedMinus(plugged),
-                keypadMode: 'algebra',
-                hint: `Write ${toRaisedMinus(plugged)} using parentheses around ${xVal}.`,
-              },
-              {
-                type: 'numeric',
-                label: `Step 2 of 2 — Calculate ${toRaisedMinus(plugged)}:`,
-                expected: ans,
-                expectedDisplay: toRaisedMinus(String(ans)),
-                keypadMode: 'numeric',
-                hint: `First multiply ${coeff}(1.5) = ${coeff * 1.5}, then combine with ${toRaisedMinus(String(k))}.`,
-              },
-            ],
-          };
-        }
-      }
-
+      const isNegX = Math.random() < 0.45;
       const coeff = pickRandom([-3, -2, 2, 3, 4, 5]);
       const k = pickRandom([-7, -5, -4, 3, 4, 6, 8]);
-      const xVal = mode === 'neg_x' ? randInt(-5, -2) : randInt(2, 6);
+      const xVal = isNegX ? randInt(-5, -2) : randInt(2, 6);
       const ans = coeff * xVal + k;
       const exprText = `${coeff}x ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
       const plugged = `${coeff}(${xVal}) ${k >= 0 ? `+ ${k}` : `- ${Math.abs(k)}`}`;
@@ -2580,171 +2140,6 @@
     }
 
     function generateTopic8TwoStepEq() {
-      const mode = pickRandom(['int', 'int', 'frac_dec']);
-
-      if (mode === 'frac_dec') {
-        const useFrac = Math.random() < 0.5;
-        if (useFrac) {
-          const den = pickRandom([2, 3]);
-          const k = randInt(2, 6);
-          const isAdd = Math.random() < 0.5;
-          const midRhs = randInt(2, 6);
-          const sol = midRhs * den;
-          const rhs = isAdd ? midRhs + k : midRhs - k;
-          const eq1 = `1/${den}x ${isAdd ? `+ ${k}` : `- ${k}`}`;
-          const step1Choice = isAdd ? `Subtract ${k} from both sides` : `Add ${k} to both sides`;
-          const step3Choice = `Multiply both sides by ${den}`;
-          return {
-            key: `t8_frac_${den}_${isAdd}_${k}_${sol}`,
-            subtopic: 'Two-step equations with fractions',
-            prompt: 'Solve for x in 4 calm steps:',
-            expressionHTML: alignedEqHTML([{ left: eq1, right: String(rhs) }]),
-            questionText: toRaisedMinus(`${eq1} = ${rhs}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 4 — Undo addition or subtraction FIRST:',
-                equationHTML: alignedEqHTML([{ left: eq1, right: String(rhs) }]),
-                choices: [
-                  `Add ${k} to both sides`,
-                  `Subtract ${k} from both sides`,
-                  `Multiply both sides by ${den}`,
-                  `Divide both sides by ${den}`,
-                ],
-                correctChoice: step1Choice,
-                hint: isAdd
-                  ? `Undo + ${k} first by subtracting ${k} from both sides.`
-                  : `Undo - ${k} first by adding ${k} to both sides.`,
-              },
-              {
-                type: 'aligned_intermediate',
-                label: 'Step 2 of 4 — Simplify the right side:',
-                alignedRows: [
-                  { left: eq1, right: String(rhs) },
-                  {
-                    left: `1/${den}x ${isAdd ? `+ ${k} - ${k}` : `- ${k} + ${k}`}`,
-                    right: isAdd ? `${rhs} - ${k}` : `${rhs} + ${k}`,
-                    muted: true,
-                  },
-                ],
-                leftLabel: `1/${den}x`,
-                expected: midRhs,
-                expectedDisplay: toRaisedMinus(`1/${den}x = ${midRhs}`),
-                keypadMode: 'numeric',
-                hint: `Calculate ${toRaisedMinus(`${rhs} ${isAdd ? '-' : '+'} ${k} = ${midRhs}`)}.`,
-              },
-              {
-                type: 'choice',
-                label: 'Step 3 of 4 — Now undo the fraction on both sides:',
-                equationHTML: alignedEqHTML([{ left: `1/${den}x`, right: String(midRhs) }]),
-                choices: [
-                  `Multiply both sides by ${den}`,
-                  `Divide both sides by ${den}`,
-                  `Subtract ${den} from both sides`,
-                  `Add ${den} to both sides`,
-                ],
-                correctChoice: step3Choice,
-                hint: `Multiply both sides by ${den} to clear 1/${den}.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 4 of 4 — Solve for x:',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: `1/${den}x`, right: String(midRhs) },
-                  { left: `${den} · 1/${den}x`, right: `${midRhs} · ${den}`, muted: true },
-                ],
-                expected: sol,
-                expectedDisplay: toRaisedMinus(String(sol)),
-                checkText: toRaisedMinus(`Check: 1/${den}(${sol}) ${isAdd ? `+ ${k}` : `- ${k}`} = ${rhs}`),
-                keypadMode: 'numeric',
-                hint: `Multiply ${midRhs} · ${den} = ${sol}.`,
-              },
-            ],
-          };
-        } else {
-          const coeff = 0.5;
-          const k = randInt(2, 6);
-          const isAdd = Math.random() < 0.5;
-          const midRhs = randInt(3, 7);
-          const sol = midRhs * 2;
-          const rhs = isAdd ? midRhs + k : midRhs - k;
-          const eq1 = `${coeff}x ${isAdd ? `+ ${k}` : `- ${k}`}`;
-          const step1Choice = isAdd ? `Subtract ${k} from both sides` : `Add ${k} to both sides`;
-          return {
-            key: `t8_dec_${isAdd}_${k}_${sol}`,
-            subtopic: 'Two-step equations with decimals',
-            prompt: 'Solve for x in 4 calm steps:',
-            expressionHTML: alignedEqHTML([{ left: eq1, right: String(rhs) }]),
-            questionText: toRaisedMinus(`${eq1} = ${rhs}`),
-            steps: [
-              {
-                type: 'choice',
-                label: 'Step 1 of 4 — Undo addition or subtraction FIRST:',
-                equationHTML: alignedEqHTML([{ left: eq1, right: String(rhs) }]),
-                choices: [
-                  `Add ${k} to both sides`,
-                  `Subtract ${k} from both sides`,
-                  `Divide both sides by ${coeff}`,
-                  `Multiply both sides by ${coeff}`,
-                ],
-                correctChoice: step1Choice,
-                hint: isAdd ? `Subtract ${k} from both sides first.` : `Add ${k} to both sides first.`,
-              },
-              {
-                type: 'aligned_intermediate',
-                label: 'Step 2 of 4 — Simplify the right side:',
-                alignedRows: [
-                  { left: eq1, right: String(rhs) },
-                  {
-                    left: `${coeff}x ${isAdd ? `+ ${k} - ${k}` : `- ${k} + ${k}`}`,
-                    right: isAdd ? `${rhs} - ${k}` : `${rhs} + ${k}`,
-                    muted: true,
-                  },
-                ],
-                leftLabel: `${coeff}x`,
-                expected: midRhs,
-                expectedDisplay: toRaisedMinus(`${coeff}x = ${midRhs}`),
-                keypadMode: 'numeric',
-                hint: `Calculate ${toRaisedMinus(`${rhs} ${isAdd ? '-' : '+'} ${k} = ${midRhs}`)}.`,
-              },
-              {
-                type: 'choice',
-                label: 'Step 3 of 4 — Now divide both sides by 0.5:',
-                equationHTML: alignedEqHTML([{ left: `${coeff}x`, right: String(midRhs) }]),
-                choices: [
-                  `Divide both sides by ${coeff}`,
-                  `Multiply both sides by ${coeff}`,
-                  `Subtract ${coeff} from both sides`,
-                  `Add ${coeff} to both sides`,
-                ],
-                correctChoice: `Divide both sides by ${coeff}`,
-                hint: `Divide both sides by ${coeff}.`,
-              },
-              {
-                type: 'aligned_solve',
-                label: 'Step 4 of 4 — Solve for x:',
-                variableLabel: 'x',
-                alignedRows: [
-                  { left: `${coeff}x`, right: String(midRhs) },
-                  {
-                    leftHTML: renderFractionHTML(`${coeff}x`, String(coeff)),
-                    rightHTML: renderFractionHTML(String(midRhs), String(coeff)),
-                    muted: true,
-                  },
-                ],
-                expected: sol,
-                expectedDisplay: toRaisedMinus(String(sol)),
-                checkText: toRaisedMinus(`Check: ${coeff}(${sol}) ${isAdd ? `+ ${k}` : `- ${k}`} = ${rhs}`),
-                keypadMode: 'numeric',
-                hint: `Dividing by 0.5 doubles the number: ${midRhs} ÷ 0.5 = ${sol}.`,
-              },
-            ],
-          };
-        }
-      }
-
-      // Standard integer two-step equation
       const coeff = pickRandom([-3, -2, 2, 3, 4, 5]);
       const sol = randInt(-6, 8) || 4;
       const isAdd = Math.random() < 0.5;
@@ -2830,73 +2225,933 @@
       };
     }
 
+    // ---------------------------------------------------------
+    // TOPIC 9: Find slope (m) and y-intercept (b) from y = mx + b
+    // (Matches Booklet 1: Pages 3, 4, 11)
+    // ---------------------------------------------------------
+    function generateTopic9SlopeInterceptId() {
+      const m = pickRandom([-4, -3, -2, 2, 3, 4, 5, 6, 9, 10]);
+      const b = pickRandom([-7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7, 9]);
+      const bPart = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+      const eqText = `y = ${m}x ${bPart}`;
+      const subtopicName =
+        b < 0 && m < 0
+          ? 'Negative slope (m) and negative y-intercept (b)'
+          : b < 0
+          ? 'Negative y-intercept (b) in y = mx − b'
+          : m < 0
+          ? 'Negative slope (m) in y = ⁻mx + b'
+          : 'Finding slope (m) and y-intercept (b)';
+
+      return {
+        key: `t9_${m}_${b}`,
+        subtopic: subtopicName,
+        prompt: 'Find the slope (m) and y-intercept (b):',
+        expressionHTML: toRaisedMinus(eqText),
+        questionText: toRaisedMinus(eqText),
+        steps: [
+          {
+            type: 'aligned_solve',
+            label: 'Step 1 of 2 — What is the slope (m)?',
+            variableLabel: 'm',
+            alignedRows: [{ left: 'y', right: `${m}x ${bPart}` }],
+            expected: m,
+            expectedDisplay: toRaisedMinus(`m = ${m}`),
+            keypadMode: 'numeric',
+            hint: `In y = mx + b, the slope m is the number multiplying x. Here m = ${toRaisedMinus(String(m))}.`,
+          },
+          {
+            type: 'aligned_solve',
+            label: 'Step 2 of 2 — Now what is the y-intercept (b)?',
+            variableLabel: 'b',
+            alignedRows: [
+              { left: 'y', right: `${m}x ${bPart}` },
+              { left: 'm', right: String(m), muted: true },
+            ],
+            expected: b,
+            expectedDisplay: toRaisedMinus(`m = ${m},  b = ${b}`),
+            checkText: toRaisedMinus(`Slope m = ${m}, y-intercept b = ${b} (starts at (0, ${b}))`),
+            keypadMode: 'numeric',
+            hint:
+              b < 0
+                ? `Look at the minus sign in front of ${Math.abs(b)}: the y-intercept is negative, so b = ${toRaisedMinus(String(b))}.`
+                : `The constant added at the end is ${b}, so b = ${b}.`,
+          },
+        ],
+      };
+    }
+
+    // ---------------------------------------------------------
+    // TOPIC 10: Substituting to Find y (y = mx + b, when x = ...)
+    // (Matches Booklet 1: Pages 5, 6, 11, 12)
+    // ---------------------------------------------------------
+    function generateTopic10SubFindY() {
+      const m = pickRandom([-3, -2, 2, 3, 4, 5, 6, 9, 10]);
+      const b = pickRandom([-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 6]);
+      const xVal = randInt(2, 5);
+      const yAns = m * xVal + b;
+      const bPart = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
+      const eqText = `y = ${m}x ${bPart}`;
+      const pluggedRight = `${m}(${xVal}) ${bPart}`;
+
+      return {
+        key: `t10_${m}_${b}_${xVal}`,
+        subtopic:
+          m < 0
+            ? 'Substituting x with a negative slope'
+            : b < 0
+            ? 'Substituting x with subtraction (y = mx − b)'
+            : 'Substituting x to find y',
+        prompt: `Find y when x = ${xVal}:`,
+        expressionHTML: `${toRaisedMinus(eqText)}, <span class="text-inkMuted font-medium text-2xl sm:text-3xl">when x = ${xVal}</span>`,
+        questionText: toRaisedMinus(`${eqText}, when x = ${xVal}`),
+        steps: [
+          {
+            type: 'plug_in',
+            allowOptionalYEquals: true,
+            label: `Step 1 of 2 — Rewrite replacing x with (${xVal}):`,
+            expectedPlugged: pluggedRight,
+            expectedDisplay: toRaisedMinus(`y = ${pluggedRight}`),
+            keypadMode: 'algebra_eq',
+            hint: `Replace x with (${xVal}) inside parentheses: ${toRaisedMinus(pluggedRight)}.`,
+          },
+          {
+            type: 'aligned_solve',
+            label: 'Step 2 of 2 — Multiply first, then add or subtract to find y:',
+            variableLabel: 'y',
+            alignedRows: [
+              { left: 'y', right: `${m}x ${bPart}` },
+              { left: 'y', right: pluggedRight, muted: true },
+              { left: 'y', right: `${m * xVal} ${bPart}`, muted: true },
+            ],
+            expected: yAns,
+            expectedDisplay: toRaisedMinus(`y = ${yAns}`),
+            checkText: toRaisedMinus(`Point on the line: (${xVal}, ${yAns})`),
+            keypadMode: 'numeric',
+            hint: `Calculate ${toRaisedMinus(`${m * xVal} ${bPart} = ${yAns}`)}.`,
+          },
+        ],
+      };
+    }
+
+    // ---------------------------------------------------------
+    // TOPIC 11: Making a Table & Counting Steps (y = mx + b)
+    // (Matches Booklet 1 Pages 7–10 & Booklet 2 Pages 3–4, 11)
+    // ---------------------------------------------------------
+    function generateTopic11TableAndSteps() {
+      const mode = pickRandom(['table', 'count_steps']);
+      const validPairs = [
+        { m: 2, b: 1 },
+        { m: 2, b: 2 },
+        { m: 2, b: 3 },
+        { m: 2, b: 4 },
+        { m: 2, b: 5 },
+        { m: 3, b: 1 },
+        { m: 3, b: 2 },
+        { m: 3, b: 3 },
+        { m: 4, b: 1 },
+        { m: 4, b: 2 },
+        { m: 4, b: 3 },
+        { m: 5, b: 1 },
+        { m: 5, b: 2 },
+      ];
+      const { m, b } = pickRandom(validPairs);
+      const eqText = `y = ${m}x + ${b}`;
+      const useFourPoints = b + 3 * m <= 12;
+      const xValues = useFourPoints ? [0, 1, 2, 3] : [0, 1, 2];
+      const yValues = xValues.map((x) => m * x + b);
+
+      if (mode === 'count_steps') {
+        const y0 = b;
+        const y1 = b + m;
+        const y2 = b + 2 * m;
+        return {
+          key: `t11_steps_${m}_${b}`,
+          subtopic: 'Counting steps (up m, right 1) from (0, b)',
+          prompt: 'Count the steps from the starting point:',
+          expressionHTML: `${toRaisedMinus(eqText)} <span class="block sm:inline text-base sm:text-xl font-medium text-inkMuted sm:ml-2">(start at b = ${b}, up ${m}, right 1)</span>`,
+          questionText: toRaisedMinus(`${eqText}: (0, ${y0}) → (1, ?) → (2, ?)`),
+          steps: [
+            {
+              type: 'step_box',
+              m,
+              b,
+              xValues: [0, 1, 2],
+              knownY: [y0, null, null],
+              activeIdx: 1,
+              label: `Step 1 of 2 — Start at (0, ${y0}). Go up ${m}, right 1:`,
+              expected: y1,
+              expectedDisplay: `(1, ${y1})`,
+              keypadMode: 'numeric',
+              hint: `Start at y = ${y0} and go up ${m}: ${y0} + ${m} = ${y1}.`,
+            },
+            {
+              type: 'step_box',
+              m,
+              b,
+              xValues: [0, 1, 2],
+              knownY: [y0, y1, null],
+              activeIdx: 2,
+              label: `Step 2 of 2 — Go up ${m}, right 1 again:`,
+              expected: y2,
+              expectedDisplay: `(0, ${y0}) → (1, ${y1}) → (2, ${y2})`,
+              keypadMode: 'numeric',
+              hint: `From y = ${y1}, go up ${m} more: ${y1} + ${m} = ${y2}.`,
+            },
+          ],
+        };
+      }
+
+      // Table mode: x = 0, 1, 2 (and 3 when y <= 12), synced live with coordinate grid
+      const steps = xValues.map((xv, idx) => {
+        const knownY = yValues.map((yv, j) => (j < idx ? yv : null));
+        let label = '';
+        let hint = '';
+        if (idx === 0) {
+          label = `Step 1 of ${xValues.length} — Find y when x = 0 (where the line crosses the y-axis):`;
+          hint = `When x = 0, y = ${m}(0) + ${b} = ${yValues[0]}.`;
+        } else if (idx === 1) {
+          label = `Step 2 of ${xValues.length} — Find y when x = 1 (add slope m = ${m}):`;
+          hint = `Substitute x = 1: y = ${m}(1) + ${b} = ${yValues[1]} (or add ${m} to ${yValues[0]}).`;
+        } else {
+          label = `Step ${idx + 1} of ${xValues.length} — Find y when x = ${xv} (add ${m} again):`;
+          hint = `Substitute x = ${xv}: y = ${m}(${xv}) + ${b} = ${yValues[idx]} (or add ${m} to ${yValues[idx - 1]}).`;
+        }
+        const summaryPoints = xValues.map((x, j) => `(${x}, ${yValues[j]})`).join(', ');
+        return {
+          type: 'table_fill',
+          m,
+          b,
+          xValues,
+          allYValues: yValues,
+          knownY,
+          activeIdx: idx,
+          label,
+          expected: yValues[idx],
+          expectedDisplay:
+            idx === xValues.length - 1
+              ? `Table & line complete: ${summaryPoints}`
+              : String(yValues[idx]),
+          keypadMode: 'numeric',
+          hint,
+        };
+      });
+
+      return {
+        key: `t11_table_${m}_${b}`,
+        subtopic: 'Completing an x / y table & watching the line',
+        prompt: 'Fill in the table to plot each point:',
+        expressionHTML: toRaisedMinus(eqText),
+        questionText: toRaisedMinus(`Table for ${eqText} (x = ${xValues.join(', ')})`),
+        steps,
+      };
+    }
+
+    // ---------------------------------------------------------
+    // TOPIC 12: Graph the Line from y = mx + b (Interactive Grid + Points)
+    // (Matches Booklet 2: Pages 1, 5–10, 12)
+    // ---------------------------------------------------------
+    function generateTopic12GraphLine() {
+      // Pick m and b so all points fit cleanly on x: 0..5, y: 0..12
+      const validPairs = [
+        { m: 2, b: 1 },
+        { m: 2, b: 2 },
+        { m: 2, b: 3 },
+        { m: 2, b: 4 },
+        { m: 2, b: 5 },
+        { m: 2, b: 6 },
+        { m: 3, b: 1 },
+        { m: 3, b: 2 },
+        { m: 3, b: 3 },
+        { m: 3, b: 4 },
+        { m: 3, b: 5 },
+        { m: 4, b: 1 },
+        { m: 4, b: 2 },
+        { m: 4, b: 3 },
+        { m: 1, b: 2 },
+        { m: 1, b: 4 },
+      ];
+      const { m, b } = pickRandom(validPairs);
+      const eqText = `y = ${m}x + ${b}`;
+      const useFourPoints = b + 3 * m <= 12;
+      const xValues = useFourPoints ? [0, 1, 2, 3] : [0, 1, 2];
+      const targetPoints = xValues.map((x) => ({ x, y: b + m * x }));
+      const p0 = targetPoints[0];
+      const extraRequired = targetPoints.slice(1);
+      const neededCount = extraRequired.length;
+
+      return {
+        key: `t12_graph_${m}_${b}`,
+        subtopic: 'Graphing y = mx + b (start at b, up m, right 1)',
+        prompt: 'Graph the line in 2 steps:',
+        expressionHTML: `${toRaisedMinus(eqText)} <span class="block sm:inline text-base sm:text-xl font-medium text-inkMuted sm:ml-2">(start at b = ${b}, up ${m}, right 1)</span>`,
+        questionText: toRaisedMinus(`Graph ${eqText}`),
+        plottedPoints: [],
+        steps: [
+          {
+            type: 'graph_start',
+            m,
+            b,
+            xValues,
+            targetPoint: p0,
+            label: `Step 1 of 2 — Start at b = ${b} on the y-axis. Tap (0, ${b}):`,
+            hint: `Start on the vertical y-axis (where x = 0) at height b = ${b}, which is the point (0, ${b}).`,
+          },
+          {
+            type: 'graph_steps',
+            m,
+            b,
+            xValues,
+            startPoint: p0,
+            requiredPoints: extraRequired,
+            label: `Step 2 of 2 — From (0, ${b}), go up ${m} and right 1 to tap the next ${neededCount} dots:`,
+            expectedDisplay: `Line graphed through ${targetPoints.map((p) => `(${p.x}, ${p.y})`).join(', ')}`,
+            hint: `From (0, ${b}), go right 1 and up ${m} each time to plot ${extraRequired.map((p) => `(${p.x}, ${p.y})`).join(' and ')}.`,
+          },
+        ],
+      };
+    }
+
     function generateQuestionForTopic(topicId) {
-      const recentList = state.recentQuestions[topicId] || [];
-      let candidate = null;
+      const generators = {
+        integers: generateTopic1Integers,
+        combine_like: generateTopic2CombineLike,
+        distribute: generateTopic3Distribute,
+        dist_combine: generateTopic4DistCombine,
+        one_step_add_sub: generateTopic5OneStepAddSub,
+        one_step_mul_div: generateTopic6OneStepMulDiv,
+        evaluate_expr: generateTopic7EvaluateExpr,
+        two_step_eq: generateTopic8TwoStepEq,
+        slope_intercept_id: generateTopic9SlopeInterceptId,
+        sub_find_y: generateTopic10SubFindY,
+        table_and_steps: generateTopic11TableAndSteps,
+        graph_line: generateTopic12GraphLine,
+      };
 
+      const genFn = generators[topicId] || generateTopic1Integers;
+      const recentList = Array.isArray(state.recentQuestions[topicId])
+        ? state.recentQuestions[topicId]
+        : [];
+
+      let candidate = genFn();
       for (let attempt = 0; attempt < 25; attempt++) {
-        switch (topicId) {
-          case 'integers':
-            candidate = generateTopic1Integers();
-            break;
-          case 'combine_like':
-            candidate = generateTopic2CombineLike();
-            break;
-          case 'distribute':
-            candidate = generateTopic3Distribute();
-            break;
-          case 'dist_combine':
-            candidate = generateTopic4DistCombine();
-            break;
-          case 'one_step_add_sub':
-            candidate = generateTopic5OneStepAddSub();
-            break;
-          case 'one_step_mul_div':
-            candidate = generateTopic6OneStepMulDiv();
-            break;
-          case 'evaluate_expr':
-            candidate = generateTopic7EvaluateExpr();
-            break;
-          case 'two_step_eq':
-            candidate = generateTopic8TwoStepEq();
-            break;
-          default:
-            candidate = generateTopic1Integers();
-        }
-        if (candidate && !recentList.includes(candidate.key)) {
-          break;
-        }
+        if (!recentList.includes(candidate.key)) break;
+        candidate = genFn();
       }
 
-      if (candidate) {
-        const updatedRecent = [...recentList, candidate.key].slice(-35);
-        state.recentQuestions[topicId] = updatedRecent;
-        saveLocalState();
-      }
+      const nextRecent = [...recentList, candidate.key].slice(-30);
+      state.recentQuestions[topicId] = nextRecent;
+      saveLocalState();
       return candidate;
     }
 
+    function buildOnScreenKeypadHTML(keypadMode, variableChar) {
+      const v = variableChar || 'x';
+      const digitBtn = (d) =>
+        `<button type="button" data-pad-char="${d}" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage/70 hover:bg-canvas text-xl sm:text-2xl font-semibold text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage">${d}</button>`;
+
+      const opBtn = (label, charVal, subLabel) =>
+        `<button type="button" data-pad-char="${charVal}" class="numpad-key rounded-xl bg-sage-light/70 border-2 border-sage-border hover:border-sage hover:bg-sage-light flex flex-col items-center justify-center text-sage-dark soft-transition focus:outline-none focus:ring-2 focus:ring-sage">
+          <span class="text-xl font-bold leading-none">${label}</span>
+          ${subLabel ? `<span class="text-[10px] font-medium mt-1 leading-none text-inkMuted">${subLabel}</span>` : ''}
+        </button>`;
+
+      const clearBtn = (extraCols) =>
+        `<button type="button" data-pad-action="clear" class="${extraCols || ''} numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border hover:bg-terracotta-light/40 text-sm sm:text-base font-semibold text-inkMuted hover:text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage">Clear</button>`;
+
+      const backBtn = `<button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border hover:bg-terracotta-light/40 flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage">
+        <span class="text-xl font-semibold leading-none">⌫</span>
+        <span class="text-[10px] font-medium mt-1 leading-none">back</span>
+      </button>`;
+
+      if (keypadMode === 'numeric') {
+        return `
+          <div class="max-w-xs mx-auto grid grid-cols-4 gap-2 pt-1" role="group" aria-label="Number keypad">
+            ${digitBtn('1')}${digitBtn('2')}${digitBtn('3')}${opBtn(RAISED_MINUS, RAISED_MINUS, 'neg')}
+            ${digitBtn('4')}${digitBtn('5')}${digitBtn('6')}${clearBtn()}
+            ${digitBtn('7')}${digitBtn('8')}${digitBtn('9')}${backBtn}
+            <button type="button" data-pad-char="0" class="col-span-4 numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage/70 hover:bg-canvas text-xl sm:text-2xl font-semibold text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage">0</button>
+          </div>
+        `;
+      }
+
+      if (keypadMode === 'numeric_ops') {
+        return `
+          <div class="max-w-xs mx-auto grid grid-cols-4 gap-2 pt-1" role="group" aria-label="Number and sign keypad">
+            ${digitBtn('1')}${digitBtn('2')}${digitBtn('3')}${opBtn('+', ' + ', 'plus')}
+            ${digitBtn('4')}${digitBtn('5')}${digitBtn('6')}${opBtn('−', ' - ', 'minus')}
+            ${digitBtn('7')}${digitBtn('8')}${digitBtn('9')}${opBtn(RAISED_MINUS, RAISED_MINUS, 'neg')}
+            <button type="button" data-pad-char="0" class="col-span-2 numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage/70 hover:bg-canvas text-xl sm:text-2xl font-semibold text-ink soft-transition focus:outline-none focus:ring-2 focus:ring-sage">0</button>
+            ${clearBtn()}${backBtn}
+          </div>
+        `;
+      }
+
+      const eqRow =
+        keypadMode === 'algebra_eq'
+          ? `${opBtn('=', ' = ', 'equals')}${opBtn('y', 'y', 'var')}${clearBtn('col-span-2')}`
+          : `${clearBtn('col-span-4')}`;
+
+      return `
+        <div class="max-w-xs mx-auto grid grid-cols-4 gap-2 pt-1" role="group" aria-label="Algebra keypad">
+          ${digitBtn('1')}${digitBtn('2')}${digitBtn('3')}${opBtn('+', ' + ', 'plus')}
+          ${digitBtn('4')}${digitBtn('5')}${digitBtn('6')}${opBtn('−', ' - ', 'minus')}
+          ${digitBtn('7')}${digitBtn('8')}${digitBtn('9')}${opBtn(RAISED_MINUS, RAISED_MINUS, 'neg')}
+          <button type="button" data-pad-char="${v}" class="numpad-key rounded-xl bg-amberSoft-light border-2 border-amberSoft-border hover:border-amberSoft text-xl sm:text-2xl italic font-semibold text-amberSoft-text soft-transition focus:outline-none focus:ring-2 focus:ring-sage">${v}</button>
+          ${digitBtn('0')}
+          ${opBtn('( )', '(', 'group')}
+          ${backBtn}
+          ${eqRow}
+        </div>
+      `;
+    }
+
+    function buildInteractiveGridSVG(plottedPoints, options) {
+      const opts = options || {};
+      const showFullLine = Boolean(opts.showFullLine);
+      const showStepGuides = Boolean(opts.showStepGuides);
+      const interactive = opts.interactive !== false;
+      const m = opts.m || 2;
+      const b = opts.b || 1;
+
+      const maxX = 5;
+      const maxY = 12;
+      const padLeft = 36;
+      const padBottom = 32;
+      const padTop = 18;
+      const padRight = 28;
+      const cellW = 48;
+      const cellH = 22;
+      const width = padLeft + maxX * cellW + padRight;
+      const height = padTop + maxY * cellH + padBottom;
+
+      const toSvgX = (x) => padLeft + x * cellW;
+      const toSvgY = (y) => padTop + (maxY - y) * cellH;
+
+      let gridLines = '';
+      // Vertical grid lines & x labels
+      for (let x = 0; x <= maxX; x++) {
+        const sx = toSvgX(x);
+        const isAxis = x === 0;
+        gridLines += `<line x1="${sx}" y1="${padTop}" x2="${sx}" y2="${toSvgY(0)}" stroke="${isAxis ? '#26302E' : '#DCE4E1'}" stroke-width="${isAxis ? '2.5' : '1'}" />`;
+        gridLines += `<text x="${sx}" y="${toSvgY(0) + 20}" text-anchor="middle" font-size="13" font-weight="600" fill="#26302E">${x}</text>`;
+      }
+      // Horizontal grid lines & y labels
+      for (let y = 0; y <= maxY; y++) {
+        const sy = toSvgY(y);
+        const isAxis = y === 0;
+        gridLines += `<line x1="${padLeft}" y1="${sy}" x2="${toSvgX(maxX)}" y2="${sy}" stroke="${isAxis ? '#26302E' : '#DCE4E1'}" stroke-width="${isAxis ? '2.5' : '1'}" />`;
+        gridLines += `<text x="${padLeft - 10}" y="${sy + 4}" text-anchor="end" font-size="12" font-weight="600" fill="#26302E">${y}</text>`;
+      }
+
+      // Draw "right 1, up m" visual step arrows (matching Booklet 2 Page 1)
+      let stepGuidesSVG = '';
+      if (showStepGuides && b + m <= maxY) {
+        const x0 = toSvgX(0);
+        const y0 = toSvgY(b);
+        const x1 = toSvgX(1);
+        const y1 = toSvgY(b + m);
+        stepGuidesSVG += `
+          <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="#D68B49" stroke-width="2.5" stroke-dasharray="4,3" />
+          <text x="${(x0 + x1) / 2}" y="${y0 + 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#8A531E">right 1</text>
+          <line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#D68B49" stroke-width="2.5" stroke-dasharray="4,3" />
+          <text x="${x1 + 6}" y="${(y0 + y1) / 2 + 4}" text-anchor="start" font-size="11" font-weight="700" fill="#8A531E">up ${m}</text>
+        `;
+      }
+
+      // Draw line if all points are plotted
+      let lineSVG = '';
+      if (showFullLine) {
+        const maxLineX = Math.min(maxX, Math.floor((maxY - b) / m));
+        lineSVG = `<line x1="${toSvgX(0)}" y1="${toSvgY(b)}" x2="${toSvgX(maxLineX)}" y2="${toSvgY(b + m * maxLineX)}" stroke="#2F7E74" stroke-width="3.5" stroke-linecap="round" />`;
+      } else if (plottedPoints.length >= 2) {
+        const sorted = plottedPoints.slice().sort((a, c) => a.x - c.x);
+        for (let i = 0; i < sorted.length - 1; i++) {
+          lineSVG += `<line x1="${toSvgX(sorted[i].x)}" y1="${toSvgY(sorted[i].y)}" x2="${toSvgX(sorted[i + 1].x)}" y2="${toSvgY(sorted[i + 1].y)}" stroke="#2F7E74" stroke-width="2.5" stroke-dasharray="5,4" />`;
+        }
+      }
+
+      // Render plotted dots + coordinate labels + y-intercept ring
+      let dotsSVG = '';
+      plottedPoints.forEach((pt) => {
+        const cx = toSvgX(pt.x);
+        const cy = toSvgY(pt.y);
+        const isStart = pt.x === 0;
+        if (isStart) {
+          dotsSVG += `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="#D68B49" stroke-width="2" />`;
+        }
+        dotsSVG += `
+          <circle cx="${cx}" cy="${cy}" r="7.5" fill="${isStart ? '#D68B49' : '#2F7E74'}" stroke="#FFFFFF" stroke-width="2" />
+          <text x="${cx + 10}" y="${cy - 6}" font-size="12" font-weight="700" fill="#26302E">(${pt.x}, ${pt.y})</text>
+        `;
+      });
+
+      // Interactive tap targets on all integer grid intersections (when interactive)
+      let tapTargets = '';
+      if (interactive) {
+        for (let x = 0; x <= maxX; x++) {
+          for (let y = 0; y <= maxY; y++) {
+            tapTargets += `<circle class="grid-tap-point" data-grid-x="${x}" data-grid-y="${y}" cx="${toSvgX(x)}" cy="${toSvgY(y)}" r="13" fill="transparent" />`;
+          }
+        }
+      }
+
+      const captionText = interactive
+        ? 'Tap directly on a grid corner to place or remove a dot.'
+        : plottedPoints.length > 0
+        ? 'Watch each point appear on the graph as you fill in the numbers above.'
+        : 'Fill in x = 0 first to see where the line starts on the y-axis.';
+
+      return `
+        <div class="rounded-2xl bg-white border border-borderSoft p-3 sm:p-4 flex flex-col items-center">
+          <svg viewBox="0 0 ${width} ${height}" class="w-full max-w-sm h-auto select-none" role="img" aria-label="Coordinate grid from x 0 to 5 and y 0 to 12">
+            ${gridLines}
+            ${stepGuidesSVG}
+            ${lineSVG}
+            ${dotsSVG}
+            ${tapTargets}
+          </svg>
+          <p class="text-xs text-inkMuted mt-1 text-center">${captionText}</p>
+        </div>
+      `;
+    }
+
+    function buildPointsStripHTML(xValues, plottedPoints) {
+      const pills = xValues
+        .map((xv) => {
+          const match = plottedPoints.find((p) => p.x === xv);
+          if (match) {
+            return `<span class="px-3 py-1.5 rounded-xl bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text font-semibold text-sm sm:text-base">(${xv}, ${match.y})</span>`;
+          }
+          return `<span class="px-3 py-1.5 rounded-xl bg-canvas border border-borderSoft text-inkMuted font-semibold text-sm sm:text-base">(${xv}, _)</span>`;
+        })
+        .join('<span class="text-inkMuted font-semibold">→</span>');
+
+      return `
+        <div class="flex flex-wrap items-center justify-center gap-2 py-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-inkMuted mr-1">Points:</span>
+          ${pills}
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById('workspace-area');
+      const q = state.currentQuestion;
+      if (!ws || !q) return;
+      const step = q.steps[state.stepState];
+      if (!step) return;
+
+      if (step.equationHTML) {
+        document.getElementById('question-expression').innerHTML = step.equationHTML;
+      }
+
+      if (step.type === 'choice') {
+        const btns = step.choices
+          .map(
+            (choiceText) => `
+            <button
+              type="button"
+              data-choice-val="${choiceText.replace(/"/g, '&quot;')}"
+              class="w-full py-3.5 px-4 rounded-xl bg-white border-2 border-borderSoft hover:border-sage hover:bg-sage-light/35 text-base sm:text-lg font-medium text-ink soft-transition text-center focus:outline-none focus:ring-2 focus:ring-sage"
+            >
+              ${choiceText}
+            </button>
+          `
+          )
+          .join('');
+
+        ws.innerHTML = `
+          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+          <div class="space-y-2.5 max-w-md mx-auto">
+            ${btns}
+          </div>
+        `;
+
+        ws.querySelectorAll('[data-choice-val]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const chosen = btn.getAttribute('data-choice-val');
+            handleChoiceSelection(chosen);
+          });
+        });
+        return;
+      }
+
+      // Interactive Coordinate Grid + Synced Points Strip (Topic 12)
+      if (step.type === 'graph_start' || step.type === 'graph_steps') {
+        const pts = q.plottedPoints || [];
+        const allRequiredMet =
+          step.type === 'graph_steps' &&
+          step.requiredPoints.every((req) => pts.some((p) => p.x === req.x && p.y === req.y));
+        const showGuides = step.type === 'graph_steps' && (allRequiredMet || state.triesUsed > 1);
+
+        ws.innerHTML = `
+          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+          ${buildPointsStripHTML(step.xValues || [0, 1, 2], pts)}
+          ${buildInteractiveGridSVG(pts, {
+            showFullLine: allRequiredMet,
+            showStepGuides: showGuides,
+            interactive: true,
+            m: step.m,
+            b: step.b,
+          })}
+          ${
+            step.type === 'graph_steps'
+              ? `<div class="max-w-xs mx-auto pt-1">
+                  <button
+                    id="btn-check-graph"
+                    type="button"
+                    class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
+                  >
+                    Check Graph
+                  </button>
+                </div>`
+              : ''
+          }
+        `;
+
+        ws.querySelectorAll('[data-grid-x]').forEach((circleEl) => {
+          circleEl.addEventListener('click', () => {
+            const gx = Number(circleEl.getAttribute('data-grid-x'));
+            const gy = Number(circleEl.getAttribute('data-grid-y'));
+            handleGridTap(gx, gy);
+          });
+        });
+
+        const checkGraphBtn = document.getElementById('btn-check-graph');
+        if (checkGraphBtn) {
+          checkGraphBtn.addEventListener('click', handleCheckGraph);
+        }
+        return;
+      }
+
+      // Interactive Step-Counting Boxes + Live Graph (Topic 11 count_steps)
+      if (step.type === 'step_box') {
+        const plottedSoFar = [];
+        step.xValues.forEach((xv, idx) => {
+          if (step.knownY[idx] !== null) {
+            plottedSoFar.push({ x: xv, y: step.knownY[idx] });
+          }
+        });
+
+        const boxesHTML = step.xValues
+          .map((xv, idx) => {
+            if (idx === step.activeIdx) {
+              return `
+                <div class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-light/60 border-2 border-sage text-lg sm:text-xl font-semibold text-ink">
+                  <span>(${xv},</span>
+                  <input
+                    id="student-answer-input"
+                    type="text"
+                    dir="ltr"
+                    autocomplete="off"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="?"
+                    class="w-14 px-1.5 py-1 rounded-lg bg-white border-2 border-borderSoft answer-box-active text-center text-xl font-semibold text-ink focus:outline-none"
+                  />
+                  <span>)</span>
+                </div>
+              `;
+            }
+            const known = step.knownY[idx];
+            if (known !== null) {
+              return `<span class="px-3.5 py-2.5 rounded-xl bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-lg sm:text-xl font-semibold">(${xv}, ${known})</span>`;
+            }
+            return `<span class="px-3.5 py-2.5 rounded-xl bg-canvas border border-borderSoft text-inkMuted text-lg sm:text-xl font-semibold">(${xv}, _)</span>`;
+          })
+          .join('<span class="text-xl font-semibold text-inkMuted">→</span>');
+
+        ws.innerHTML = `
+          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 py-1">
+            ${boxesHTML}
+          </div>
+          ${buildInteractiveGridSVG(plottedSoFar, {
+            showFullLine: false,
+            showStepGuides: true,
+            interactive: false,
+            m: step.m,
+            b: step.b,
+          })}
+          ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', 'x')}
+          <div class="max-w-xs mx-auto pt-1">
+            <button
+              id="btn-check-answer"
+              type="button"
+              class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
+            >
+              Check Answer
+            </button>
+          </div>
+        `;
+        bindPadAndInput();
+        return;
+      }
+
+      // Interactive x / y Table + Live Coordinate Graph (Topic 11 table)
+      if (step.type === 'table_fill') {
+        const plottedSoFar = [];
+        step.xValues.forEach((xv, idx) => {
+          if (step.knownY[idx] !== null) {
+            plottedSoFar.push({ x: xv, y: step.knownY[idx] });
+          }
+        });
+
+        const xHeaders = step.xValues
+          .map(
+            (xv) =>
+              `<th class="py-2 px-3 sm:px-4 border border-borderSoft bg-canvas text-center text-lg font-semibold text-ink">${xv}</th>`
+          )
+          .join('');
+
+        const yCells = step.xValues
+          .map((_, idx) => {
+            if (idx === step.activeIdx) {
+              return `<td class="py-1.5 px-1.5 border border-borderSoft bg-sage-light/50 text-center">
+                <input
+                  id="student-answer-input"
+                  type="text"
+                  dir="ltr"
+                  autocomplete="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="?"
+                  class="w-14 sm:w-16 px-1.5 py-1 rounded-xl bg-white border-2 border-borderSoft answer-box-active text-center text-xl font-semibold text-ink focus:outline-none"
+                />
+              </td>`;
+            }
+            const known = step.knownY[idx];
+            return `<td class="py-2 px-3 sm:px-4 border border-borderSoft bg-white text-center text-lg font-semibold ${
+              known !== null ? 'text-emeraldCalm-text' : 'text-inkMuted'
+            }">${known !== null ? toRaisedMinus(String(known)) : '—'}</td>`;
+          })
+          .join('');
+
+        ws.innerHTML = `
+          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+          <div class="max-w-sm mx-auto overflow-hidden rounded-xl border border-borderSoft">
+            <table class="w-full border-collapse">
+              <tbody>
+                <tr>
+                  <th class="py-2 px-3.5 border border-borderSoft bg-canvas text-center text-lg font-semibold text-sage-dark w-14">x</th>
+                  ${xHeaders}
+                </tr>
+                <tr>
+                  <th class="py-2 px-3.5 border border-borderSoft bg-canvas text-center text-lg font-semibold text-sage-dark w-14">y</th>
+                  ${yCells}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          ${buildInteractiveGridSVG(plottedSoFar, {
+            showFullLine: false,
+            showStepGuides: false,
+            interactive: false,
+            m: step.m,
+            b: step.b,
+          })}
+          ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', 'x')}
+          <div class="max-w-xs mx-auto pt-1">
+            <button
+              id="btn-check-answer"
+              type="button"
+              class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
+            >
+              Check Answer
+            </button>
+          </div>
+        `;
+        bindPadAndInput();
+        return;
+      }
+
+      // Aligned intermediate or final solve step
+      if (step.type === 'aligned_intermediate' || step.type === 'aligned_solve') {
+        const leftSym = step.type === 'aligned_solve' ? step.variableLabel : step.leftLabel;
+        const rowsHTML = step.alignedRows
+          .map((r) => {
+            const left = r.leftHTML || toRaisedMinus(r.left || '');
+            const right = r.rightHTML || toRaisedMinus(r.right || '');
+            const cls = r.muted ? 'text-lg sm:text-xl text-inkMuted font-medium' : 'text-2xl sm:text-3xl text-ink font-semibold';
+            return `<div class="eq-align-row ${cls} py-1">
+              <div class="text-right pr-1">${left}</div>
+              <div class="text-center font-semibold">=</div>
+              <div class="text-left pl-1">${right}</div>
+            </div>`;
+          })
+          .join('');
+
+        ws.innerHTML = `
+          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+          <div class="rounded-xl bg-canvas border border-borderSoft px-4 py-3.5">
+            ${rowsHTML}
+            <div class="eq-align-row text-2xl sm:text-3xl text-ink font-semibold pt-2 mt-1 border-t border-borderSoft/70">
+              <div class="text-right pr-1">${toRaisedMinus(leftSym)}</div>
+              <div class="text-center font-semibold">=</div>
+              <div class="text-left pl-1">
+                <input
+                  id="student-answer-input"
+                  type="text"
+                  dir="ltr"
+                  autocomplete="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="?"
+                  class="w-32 sm:w-36 px-3 py-2 rounded-xl bg-white border-2 border-borderSoft answer-box-active text-center text-2xl font-semibold text-ink focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+          ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', 'x')}
+          <div class="max-w-xs mx-auto pt-1">
+            <button
+              id="btn-check-answer"
+              type="button"
+              class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
+            >
+              Check Answer
+            </button>
+          </div>
+        `;
+        bindPadAndInput();
+        return;
+      }
+
+      // Standard single-box input (numeric, expr, rewrite_expr, rewrite_eq, plug_in)
+      ws.innerHTML = `
+        <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
+        <div class="max-w-sm mx-auto">
+          <input
+            id="student-answer-input"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="Type or tap below"
+            class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-borderSoft answer-box-active text-center text-2xl font-semibold text-ink focus:outline-none"
+          />
+        </div>
+        ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', step.variable || 'x')}
+        <div class="max-w-xs mx-auto pt-1">
+          <button
+            id="btn-check-answer"
+            type="button"
+            class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
+          >
+            Check Answer
+          </button>
+        </div>
+      `;
+      bindPadAndInput();
+    }
+
+    function handleGridTap(gx, gy) {
+      const q = state.currentQuestion;
+      if (!q) return;
+      const step = q.steps[state.stepState];
+      if (!step) return;
+
+      if (step.type === 'graph_start') {
+        if (gx === step.targetPoint.x && gy === step.targetPoint.y) {
+          q.plottedPoints = [{ x: gx, y: gy }];
+          document.getElementById('feedback-area').classList.add('hidden');
+          state.stepState += 1;
+          renderWorkspace();
+        } else {
+          state.firstTryFlag = false;
+          state.triesUsed += 1;
+          markSubtopicWatch(q.subtopic, true);
+          showFeedback(
+            false,
+            `You tapped (${gx}, ${gy}) — try again`,
+            step.hint,
+            q.subtopic
+          );
+        }
+        return;
+      }
+
+      if (step.type === 'graph_steps') {
+        // Keep the starting point (0, b) locked; toggle any other tapped point
+        if (gx === step.startPoint.x && gy === step.startPoint.y) return;
+        const maxExtra = step.requiredPoints.length;
+        const existingIdx = q.plottedPoints.findIndex((p) => p.x === gx && p.y === gy);
+        if (existingIdx >= 0) {
+          q.plottedPoints.splice(existingIdx, 1);
+        } else {
+          const extraDots = q.plottedPoints.filter(
+            (p) => !(p.x === step.startPoint.x && p.y === step.startPoint.y)
+          );
+          if (extraDots.length >= maxExtra) {
+            extraDots.shift();
+          }
+          q.plottedPoints = [step.startPoint, ...extraDots, { x: gx, y: gy }];
+        }
+        document.getElementById('feedback-area').classList.add('hidden');
+        renderWorkspace();
+      }
+    }
+
+    function handleCheckGraph() {
+      const q = state.currentQuestion;
+      if (!q) return;
+      const step = q.steps[state.stepState];
+      if (!step || step.type !== 'graph_steps') return;
+
+      const pts = q.plottedPoints || [];
+      const allMatched = step.requiredPoints.every((req) =>
+        pts.some((p) => p.x === req.x && p.y === req.y)
+      );
+
+      if (!allMatched) {
+        state.firstTryFlag = false;
+        state.triesUsed += 1;
+        markSubtopicWatch(q.subtopic, true);
+        renderWorkspace();
+        showFeedback(false, 'Not quite — check your steps', step.hint, q.subtopic);
+        return;
+      }
+
+      if (state.firstTryFlag && q.subtopic) {
+        markSubtopicWatch(q.subtopic, false);
+      }
+      const allPts = [step.startPoint, ...step.requiredPoints];
+      const summaryAns = allPts.map((p) => `(${p.x},${p.y})`).join(', ');
+      recordAttempt(summaryAns, state.firstTryFlag);
+
+      const headline = state.firstTryFlag ? 'Great line! Every point matches.' : 'Nice job graphing the line!';
+      showFeedback(true, headline, step.expectedDisplay, '', true);
+    }
+
     // =========================================================
-    // 6. STUDENT LOGIN & 1-TO-1 DEVICE PAIRING LOGIC
+    // 6. PRIVATE 4-DIGIT CODE LOGIN & 1-TO-1 PAIRING UI
     // =========================================================
     function updateLoginScreenUI() {
       const bannerEl = document.getElementById('paired-device-banner');
       const nameEl = document.getElementById('paired-device-student-name');
+      const headingEl = document.getElementById('student-login-heading');
+      const subEl = document.getElementById('student-login-subtitle');
       const blockedBox = document.getElementById('paired-device-blocked-box');
-      const errorEl = document.getElementById('student-login-error');
+      const errorBox = document.getElementById('student-login-error');
 
       if (blockedBox) blockedBox.classList.add('hidden');
-      if (errorEl) errorEl.classList.add('hidden');
+      if (errorBox) errorBox.classList.add('hidden');
 
       if (state.pairedStudentId) {
-        const pairedStudent = state.roster.find((s) => s.id === state.pairedStudentId);
-        if (pairedStudent && bannerEl && nameEl) {
-          nameEl.textContent = pairedStudent.name;
-          bannerEl.classList.remove('hidden');
-          return;
-        }
+        const owner = state.roster.find((s) => s.id === state.pairedStudentId);
+        const ownerName = owner ? owner.name : 'Student';
+        if (nameEl) nameEl.textContent = ownerName;
+        if (bannerEl) bannerEl.classList.remove('hidden');
+        if (headingEl) headingEl.textContent = `Welcome back, ${ownerName}`;
+        if (subEl) subEl.textContent = 'Enter your 4-digit personal code to open your page.';
+        return;
       }
+
       if (bannerEl) bannerEl.classList.add('hidden');
+      if (headingEl) headingEl.textContent = 'Welcome to Math Practice';
+      if (subEl) subEl.textContent = 'Enter your 4-digit personal code to open your page.';
     }
 
     function showBlockedLoginNotice(messageText, ownerName) {
@@ -3155,216 +3410,12 @@
       renderWorkspace();
     }
 
-    // =========================================================
-    // 8. PRACTICE ENGINE & CHROMEBOOK-SAFE KEYPAD
-    // =========================================================
-    function buildOnScreenKeypadHTML(mode, variableChar) {
-      const v = variableChar || 'x';
-      if (mode === 'algebra' || mode === 'algebra_eq' || mode === 'numeric_ops') {
-        const bottomLeftKey =
-          mode === 'algebra_eq'
-            ? `<button type="button" data-pad-char="=" class="numpad-key rounded-xl bg-sage-light border-2 border-sage-border hover:bg-sage/15 text-xl font-semibold text-sage-dark soft-transition">=</button>`
-            : mode === 'algebra'
-            ? `<button type="button" data-pad-char="${v}" class="numpad-key rounded-xl bg-sage-light border-2 border-sage-border hover:bg-sage/15 text-xl italic font-semibold text-sage-dark soft-transition">${v}</button>`
-            : `<button type="button" data-pad-char="/" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">/</button>`;
-
-        const extraRow =
-          mode === 'algebra_eq'
-            ? `<div class="grid grid-cols-4 gap-2 mt-2">
-                <button type="button" data-pad-char="${v}" class="numpad-key rounded-xl bg-sage-light border-2 border-sage-border hover:bg-sage/15 text-xl italic font-semibold text-sage-dark soft-transition">${v}</button>
-                <button type="button" data-pad-char="/" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-lg font-semibold text-ink soft-transition">/</button>
-                <button type="button" data-pad-char="." class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">.</button>
-                <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
-              </div>`
-            : `<div class="grid grid-cols-3 gap-2 mt-2">
-                <button type="button" data-pad-char="/" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-lg font-semibold text-ink soft-transition">/ <span class="text-[10px] block font-normal text-inkMuted">frac</span></button>
-                <button type="button" data-pad-char="." class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">.</button>
-                <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
-              </div>`;
-
-        return `
-          <div class="max-w-sm mx-auto pt-1" role="group" aria-label="Math keypad">
-            <div class="grid grid-cols-4 gap-2">
-              <button type="button" data-pad-char="1" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">1</button>
-              <button type="button" data-pad-char="2" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">2</button>
-              <button type="button" data-pad-char="3" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">3</button>
-              <button type="button" data-pad-char=" + " class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage flex flex-col items-center justify-center text-ink soft-transition"><span class="text-xl font-semibold leading-none">+</span><span class="text-[10px] text-inkMuted mt-0.5">plus</span></button>
-
-              <button type="button" data-pad-char="4" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">4</button>
-              <button type="button" data-pad-char="5" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">5</button>
-              <button type="button" data-pad-char="6" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">6</button>
-              <button type="button" data-pad-char=" - " class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage flex flex-col items-center justify-center text-ink soft-transition"><span class="text-xl font-semibold leading-none">−</span><span class="text-[10px] text-inkMuted mt-0.5">minus</span></button>
-
-              <button type="button" data-pad-char="7" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">7</button>
-              <button type="button" data-pad-char="8" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">8</button>
-              <button type="button" data-pad-char="9" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">9</button>
-              <button type="button" data-pad-char="${RAISED_MINUS}" class="numpad-key rounded-xl bg-amberSoft-light border-2 border-amberSoft-border hover:border-amberSoft flex flex-col items-center justify-center text-amberSoft-text soft-transition"><span class="text-xl font-semibold leading-none">${RAISED_MINUS}</span><span class="text-[10px] mt-0.5">neg</span></button>
-
-              ${bottomLeftKey}
-              <button type="button" data-pad-char="0" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">0</button>
-              <button type="button" data-pad-char="(" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-lg font-semibold text-ink soft-transition">( )</button>
-              <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition"><span class="text-lg font-semibold leading-none">⌫</span><span class="text-[10px] mt-0.5">back</span></button>
-            </div>
-            ${extraRow}
-          </div>
-        `;
-      }
-
-      // Numeric keypad (with fraction '/' and decimal '.')
-      return `
-        <div class="max-w-xs mx-auto pt-1" role="group" aria-label="Number keypad">
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-pad-char="1" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">1</button>
-            <button type="button" data-pad-char="2" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">2</button>
-            <button type="button" data-pad-char="3" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">3</button>
-
-            <button type="button" data-pad-char="4" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">4</button>
-            <button type="button" data-pad-char="5" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">5</button>
-            <button type="button" data-pad-char="6" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">6</button>
-
-            <button type="button" data-pad-char="7" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">7</button>
-            <button type="button" data-pad-char="8" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">8</button>
-            <button type="button" data-pad-char="9" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">9</button>
-
-            <button type="button" data-pad-char="${RAISED_MINUS}" class="numpad-key rounded-xl bg-amberSoft-light border-2 border-amberSoft-border hover:border-amberSoft flex flex-col items-center justify-center text-amberSoft-text soft-transition"><span class="text-xl font-semibold leading-none">${RAISED_MINUS}</span><span class="text-[10px] mt-0.5">neg</span></button>
-            <button type="button" data-pad-char="0" class="numpad-key rounded-xl bg-white border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">0</button>
-            <button type="button" data-pad-action="backspace" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border flex flex-col items-center justify-center text-inkMuted hover:text-ink soft-transition"><span class="text-lg font-semibold leading-none">⌫</span><span class="text-[10px] mt-0.5">back</span></button>
-
-            <button type="button" data-pad-char="/" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-lg font-semibold text-ink soft-transition">/ <span class="text-[10px] block font-normal text-inkMuted">frac</span></button>
-            <button type="button" data-pad-char="." class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-sage text-xl font-semibold text-ink soft-transition">.</button>
-            <button type="button" data-pad-action="clear" class="numpad-key rounded-xl bg-canvas border-2 border-borderSoft hover:border-terracotta-border text-sm font-semibold text-inkMuted hover:text-ink soft-transition">Clear</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderWorkspace() {
-      const ws = document.getElementById('workspace-area');
-      const q = state.currentQuestion;
-      if (!ws || !q) return;
-      const step = q.steps[state.stepState];
-      if (!step) return;
-
-      // Update top expression area if step provides updated aligned equation rows
-      if (step.equationHTML) {
-        document.getElementById('question-expression').innerHTML = step.equationHTML;
-      }
-
-      if (step.type === 'choice') {
-        const btns = step.choices
-          .map(
-            (choiceText) => `
-            <button
-              type="button"
-              data-choice-val="${choiceText.replace(/"/g, '&quot;')}"
-              class="w-full py-3.5 px-4 rounded-xl bg-white border-2 border-borderSoft hover:border-sage hover:bg-sage-light/35 text-base sm:text-lg font-medium text-ink soft-transition text-center focus:outline-none focus:ring-2 focus:ring-sage"
-            >
-              ${choiceText}
-            </button>
-          `
-          )
-          .join('');
-
-        ws.innerHTML = `
-          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
-          <div class="space-y-2.5 max-w-md mx-auto">
-            ${btns}
-          </div>
-        `;
-
-        ws.querySelectorAll('[data-choice-val]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const chosen = btn.getAttribute('data-choice-val');
-            handleChoiceSelection(chosen);
-          });
-        });
-        return;
-      }
-
-      // Aligned intermediate or final solve step
-      if (step.type === 'aligned_intermediate' || step.type === 'aligned_solve') {
-        const leftSym = step.type === 'aligned_solve' ? step.variableLabel : step.leftLabel;
-        const rowsHTML = step.alignedRows
-          .map((r) => {
-            const left = r.leftHTML || toRaisedMinus(r.left || '');
-            const right = r.rightHTML || toRaisedMinus(r.right || '');
-            const cls = r.muted ? 'text-lg sm:text-xl text-inkMuted font-medium' : 'text-2xl sm:text-3xl text-ink font-semibold';
-            return `<div class="eq-align-row ${cls} py-1">
-              <div class="text-right pr-1">${left}</div>
-              <div class="text-center font-semibold">=</div>
-              <div class="text-left pl-1">${right}</div>
-            </div>`;
-          })
-          .join('');
-
-        ws.innerHTML = `
-          <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
-          <div class="rounded-xl bg-canvas border border-borderSoft px-4 py-3.5">
-            ${rowsHTML}
-            <div class="eq-align-row text-2xl sm:text-3xl text-ink font-semibold pt-2 mt-1 border-t border-borderSoft/70">
-              <div class="text-right pr-1">${toRaisedMinus(leftSym)}</div>
-              <div class="text-center font-semibold">=</div>
-              <div class="text-left pl-1">
-                <input
-                  id="student-answer-input"
-                  type="text"
-                  dir="ltr"
-                  autocomplete="off"
-                  autocorrect="off"
-                  spellcheck="false"
-                  placeholder="?"
-                  class="w-32 sm:w-36 px-3 py-2 rounded-xl bg-white border-2 border-borderSoft answer-box-active text-center text-2xl font-semibold text-ink focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-          ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', 'x')}
-          <div class="max-w-xs mx-auto pt-1">
-            <button
-              id="btn-check-answer"
-              type="button"
-              class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
-            >
-              Check Answer
-            </button>
-          </div>
-        `;
-        bindPadAndInput();
-        return;
-      }
-
-      // Standard single-box input (numeric, expr, rewrite_expr, rewrite_eq, plug_in)
-      ws.innerHTML = `
-        <p class="text-center text-base font-medium text-inkMuted">${step.label}</p>
-        <div class="max-w-sm mx-auto">
-          <input
-            id="student-answer-input"
-            type="text"
-            dir="ltr"
-            autocomplete="off"
-            autocorrect="off"
-            spellcheck="false"
-            placeholder="Type or tap below"
-            class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-borderSoft answer-box-active text-center text-2xl font-semibold text-ink focus:outline-none"
-          />
-        </div>
-        ${buildOnScreenKeypadHTML(step.keypadMode || 'numeric', step.variable || 'x')}
-        <div class="max-w-xs mx-auto pt-1">
-          <button
-            id="btn-check-answer"
-            type="button"
-            class="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-lg hover:bg-sage-dark soft-transition shadow-sm focus:outline-none focus:ring-2 focus:ring-sage"
-          >
-            Check Answer
-          </button>
-        </div>
-      `;
-      bindPadAndInput();
-    }
-
     function bindPadAndInput() {
       const inputEl = document.getElementById('student-answer-input');
       const checkBtn = document.getElementById('btn-check-answer');
+      const q = state.currentQuestion;
+      const step = q ? q.steps[state.stepState] : null;
+      const keypadMode = step ? step.keypadMode || 'numeric' : 'numeric';
       state.inputCaretPos = 0;
 
       if (inputEl) {
@@ -3376,15 +3427,10 @@
           }
         };
 
-        inputEl.addEventListener('focus', syncCaret);
         inputEl.addEventListener('click', syncCaret);
         inputEl.addEventListener('keyup', syncCaret);
         inputEl.addEventListener('select', syncCaret);
-
-        inputEl.addEventListener('input', () => {
-          // Convert typed '-' after space or at start when appropriate, and keep caret synced
-          syncCaret();
-        });
+        inputEl.addEventListener('input', syncCaret);
 
         inputEl.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
@@ -3395,9 +3441,14 @@
       }
 
       document.querySelectorAll('[data-pad-char]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           const ch = btn.getAttribute('data-pad-char');
+          if (ch === RAISED_MINUS && keypadMode === 'numeric' && inputEl) {
+            toggleLeadingNegative(inputEl);
+            return;
+          }
           if (ch === '(') {
             insertAtCaret('()');
             if (inputEl && state.inputCaretPos > 0) {
@@ -3413,6 +3464,7 @@
       });
 
       document.querySelectorAll('[data-pad-action]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           const act = btn.getAttribute('data-pad-action');
@@ -3435,17 +3487,33 @@
       }
     }
 
+    function toggleLeadingNegative(inputEl) {
+      if (!inputEl) return;
+      const val = inputEl.value;
+      if (val.startsWith(RAISED_MINUS) || val.startsWith('-')) {
+        inputEl.value = val.slice(1);
+      } else {
+        inputEl.value = RAISED_MINUS + val;
+      }
+      state.inputCaretPos = inputEl.value.length;
+      inputEl.focus();
+      try {
+        inputEl.setSelectionRange(state.inputCaretPos, state.inputCaretPos);
+      } catch (_) {}
+    }
+
     function insertAtCaret(str) {
       const inputEl = document.getElementById('student-answer-input');
       if (!inputEl) return;
       const val = inputEl.value;
       const pos = Math.max(0, Math.min(state.inputCaretPos, val.length));
       const nextVal = val.slice(0, pos) + str + val.slice(pos);
+      const nextPos = pos + str.length;
       inputEl.value = nextVal;
-      state.inputCaretPos = pos + str.length;
+      state.inputCaretPos = nextPos;
       inputEl.focus();
       try {
-        inputEl.setSelectionRange(state.inputCaretPos, state.inputCaretPos);
+        inputEl.setSelectionRange(nextPos, nextPos);
       } catch (_) {}
     }
 
@@ -3462,11 +3530,12 @@
         removeCount = 3;
       }
       const nextVal = val.slice(0, pos - removeCount) + val.slice(pos);
+      const nextPos = pos - removeCount;
       inputEl.value = nextVal;
-      state.inputCaretPos = pos - removeCount;
+      state.inputCaretPos = nextPos;
       inputEl.focus();
       try {
-        inputEl.setSelectionRange(state.inputCaretPos, state.inputCaretPos);
+        inputEl.setSelectionRange(nextPos, nextPos);
       } catch (_) {}
     }
 
@@ -3506,10 +3575,16 @@
       let isCorrect = false;
       let betterNotationNote = '';
 
-      if (step.type === 'numeric' || step.type === 'aligned_intermediate' || step.type === 'aligned_solve') {
+      if (
+        step.type === 'numeric' ||
+        step.type === 'aligned_intermediate' ||
+        step.type === 'aligned_solve' ||
+        step.type === 'table_fill' ||
+        step.type === 'step_box'
+      ) {
         const val = parseNumericValue(raw);
         if (val === null) {
-          showFeedback(false, 'Check your number format', 'Enter a whole number, decimal, or fraction like 1/2.', '');
+          showFeedback(false, 'Check your number format', 'Enter a whole number (use the ⁻ key for negative numbers).', '');
           return;
         }
         isCorrect = numbersClose(val, step.expected);
@@ -3520,7 +3595,7 @@
           showFeedback(
             false,
             'Check your expression format',
-            `Use numbers, + or −, and the letter ${v}.`,
+            `Use whole numbers, + or −, and the letter ${v}.`,
             ''
           );
           return;
@@ -3540,7 +3615,10 @@
         const rightOk = rightVal !== null && numbersClose(rightVal, step.expectedRight);
         isCorrect = leftOk && rightOk;
       } else if (step.type === 'plug_in') {
-        const normUser = normalizeMinus(raw).replace(/\s+/g, '');
+        let normUser = normalizeMinus(raw).replace(/\s+/g, '');
+        if (step.allowOptionalYEquals && normUser.toLowerCase().startsWith('y=')) {
+          normUser = normUser.slice(2);
+        }
         const normExp = normalizeMinus(step.expectedPlugged).replace(/\s+/g, '');
         isCorrect = normUser === normExp;
       }
@@ -3566,6 +3644,71 @@
         markSubtopicWatch(q.subtopic, false);
       }
       recordAttempt(raw, state.firstTryFlag);
+
+      // If this was a table or step-box question, update the visual table + connected line on screen
+      if (step.type === 'table_fill' || step.type === 'step_box') {
+        const completedY = step.knownY.map((yv, idx) =>
+          idx === step.activeIdx ? step.expected : yv
+        );
+        const fullPoints = step.xValues.map((xv, idx) => ({ x: xv, y: completedY[idx] }));
+        const ws = document.getElementById('workspace-area');
+        if (ws && step.type === 'table_fill') {
+          const xHeaders = step.xValues
+            .map(
+              (xv) =>
+                `<th class="py-2 px-3 sm:px-4 border border-borderSoft bg-canvas text-center text-lg font-semibold text-ink">${xv}</th>`
+            )
+            .join('');
+          const yCells = completedY
+            .map(
+              (yv) =>
+                `<td class="py-2 px-3 sm:px-4 border border-borderSoft bg-emeraldCalm-light/40 text-center text-lg font-semibold text-emeraldCalm-text">${toRaisedMinus(String(yv))}</td>`
+            )
+            .join('');
+          ws.innerHTML = `
+            <div class="max-w-sm mx-auto overflow-hidden rounded-xl border border-emeraldCalm-border">
+              <table class="w-full border-collapse">
+                <tbody>
+                  <tr>
+                    <th class="py-2 px-3.5 border border-borderSoft bg-canvas text-center text-lg font-semibold text-sage-dark w-14">x</th>
+                    ${xHeaders}
+                  </tr>
+                  <tr>
+                    <th class="py-2 px-3.5 border border-borderSoft bg-canvas text-center text-lg font-semibold text-sage-dark w-14">y</th>
+                    ${yCells}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            ${buildInteractiveGridSVG(fullPoints, {
+              showFullLine: true,
+              showStepGuides: false,
+              interactive: false,
+              m: step.m,
+              b: step.b,
+            })}
+          `;
+        } else if (ws && step.type === 'step_box') {
+          const boxesHTML = fullPoints
+            .map(
+              (pt) =>
+                `<span class="px-3.5 py-2.5 rounded-xl bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-lg sm:text-xl font-semibold">(${pt.x}, ${pt.y})</span>`
+            )
+            .join('<span class="text-xl font-semibold text-inkMuted">→</span>');
+          ws.innerHTML = `
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 py-1">
+              ${boxesHTML}
+            </div>
+            ${buildInteractiveGridSVG(fullPoints, {
+              showFullLine: true,
+              showStepGuides: true,
+              interactive: false,
+              m: step.m,
+              b: step.b,
+            })}
+          `;
+        }
+      }
 
       let headline = state.firstTryFlag ? 'Correct! Great job.' : 'Nice job working through it!';
       let detail = step.checkText ? step.checkText : `Answer: ${step.expectedDisplay}`;
