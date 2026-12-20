@@ -19,39 +19,39 @@
             sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
           },
           colors: {
-            canvas: '#F5F8F7',
+            canvas: '#EAF0EE',
             card: '#FFFFFF',
-            borderSoft: '#DCE4E1',
-            ink: '#26302E',
-            inkMuted: '#5C6966',
+            borderSoft: '#A7B8B3',
+            ink: '#111B19',
+            inkMuted: '#384744',
             sage: {
-              DEFAULT: '#2F7E74',
-              dark: '#24665E',
-              light: '#EAF5F3',
-              border: '#B8DDD8',
+              DEFAULT: '#1E635A',
+              dark: '#154C45',
+              light: '#DFF0EC',
+              border: '#6FA79F',
             },
             amberSoft: {
-              DEFAULT: '#D68B49',
-              light: '#FCF6EC',
-              border: '#EBD4B0',
-              text: '#8A531E',
+              DEFAULT: '#B4641E',
+              light: '#FDF1DD',
+              border: '#C99A55',
+              text: '#6A3B0E',
             },
             slateBlue: {
-              DEFAULT: '#4E6FA8',
-              light: '#EEF2FA',
-              border: '#C9D5EC',
+              DEFAULT: '#2B4F8C',
+              light: '#E5ECF7',
+              border: '#7A97C7',
             },
             terracotta: {
-              DEFAULT: '#C46555',
-              light: '#FDF2F0',
-              border: '#ECC3BC',
-              text: '#8B3E32',
+              DEFAULT: '#A63A2B',
+              light: '#FDEAE7',
+              border: '#CF7E73',
+              text: '#742419',
             },
             emeraldCalm: {
-              DEFAULT: '#287A5C',
-              light: '#EAF7F1',
-              border: '#B8E0CF',
-              text: '#1B5741',
+              DEFAULT: '#1B6248',
+              light: '#DCF2E8',
+              border: '#63AD8D',
+              text: '#114532',
             },
           },
         },
@@ -60,22 +60,22 @@
   </script>
 
   <style>
-    /* Base calm reading settings with a gentle, soothing background wash */
+    /* Base calm reading settings with higher-contrast card separation */
     html, body {
-      background: linear-gradient(180deg, #F4F8F7 0%, #F8F7F3 100%);
-      background-color: #F5F8F7;
-      color: #26302E;
+      background: linear-gradient(180deg, #EBF1EF 0%, #EFEFEA 100%);
+      background-color: #EAF0EE;
+      color: #111B19;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Soft card elevation without harsh shadows */
+    /* Crisp card separation without harsh shadows */
     .calm-card {
       background-color: #FFFFFF;
-      border: 1px solid #DCE4E1;
-      box-shadow: 0 6px 24px rgba(38, 48, 46, 0.045);
+      border: 1.5px solid #A7B8B3;
+      box-shadow: 0 6px 24px rgba(17, 27, 25, 0.08);
     }
 
     /* Gentle transition for interactive cards and buttons */
@@ -85,10 +85,16 @@
 
     /* Active answer input box highlight locked strictly left-to-right to avoid Chromebook RTL mirroring */
     .answer-box-active {
-      border-color: #2F7E74 !important;
-      box-shadow: 0 0 0 3px rgba(47, 126, 116, 0.16);
+      border-color: #1E635A !important;
+      box-shadow: 0 0 0 3px rgba(30, 99, 90, 0.24);
       direction: ltr !important;
       unicode-bidi: isolate !important;
+    }
+
+    /* Clearer input placeholder text on Chromebook screens */
+    input::placeholder {
+      color: #52625E;
+      opacity: 1;
     }
 
     /* Guarantee left-to-right math expressions everywhere */
@@ -173,7 +179,56 @@
       transition: r 0.12s ease, fill 0.12s ease;
     }
     .grid-tap-point:hover {
-      fill: rgba(47, 126, 116, 0.25);
+      fill: rgba(30, 99, 90, 0.28);
+    }
+
+    /* Clean 1-page US Letter print/PDF layout for the Weekly Summary Report */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.45in;
+      }
+      html, body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #app,
+      footer,
+      #modal-teacher-login,
+      #modal-student-history,
+      #modal-reset-student-progress,
+      #modal-finish-week,
+      .no-print {
+        display: none !important;
+      }
+      #modal-weekly-report:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        background: #FFFFFF !important;
+        backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+      }
+      #modal-weekly-report-shell {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #weekly-report-print-area {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
     }
   </style>
 </head>
@@ -352,14 +407,14 @@
         <div id="remember-box" class="rounded-xl bg-amberSoft-light border border-amberSoft-border px-4 py-3.5 sm:px-5 sm:py-4 mb-5 sm:mb-6">
           <div class="flex items-start justify-between gap-3">
             <div class="text-base sm:text-[17px] text-ink leading-relaxed">
-              <span class="inline-block font-semibold text-amberSoft-text uppercase tracking-wide text-xs sm:text-sm mr-2 px-2 py-0.5 rounded-md bg-white/90 border border-amberSoft-border">
+              <span class="inline-block font-semibold text-amberSoft-text uppercase tracking-wide text-xs sm:text-sm mr-2 px-2 py-0.5 rounded-md bg-white border border-amberSoft-border">
                 Remember
               </span>
               <span id="remember-text">Rule text goes here.</span>
             </div>
           </div>
           <!-- Optional expandable example specifically for Topic 2 ("See why with x = 3") -->
-          <div id="remember-extra-container" class="hidden mt-3 pt-3 border-t border-sage-border/70">
+          <div id="remember-extra-container" class="hidden mt-3 pt-3 border-t border-sage-border">
             <button
               id="btn-toggle-why"
               type="button"
@@ -367,7 +422,7 @@
             >
               See why with x = 3
             </button>
-            <div id="why-details" class="hidden mt-2.5 p-3 rounded-lg bg-white/90 border border-sage-border text-sm sm:text-base text-ink space-y-1">
+            <div id="why-details" class="hidden mt-2.5 p-3 rounded-lg bg-white border border-sage-border text-sm sm:text-base text-ink space-y-1">
               <p>Suppose <span class="font-semibold">x = 3</span>:</p>
               <p><span class="font-medium">x + x</span> means <span class="font-medium">3 + 3 = 6</span>, and <span class="font-medium">2x</span> means <span class="font-medium">2(3) = 6</span>.</p>
               <p class="text-inkMuted text-sm">If we have <span class="font-medium text-ink">x + x + 4</span>, that is <span class="font-medium text-ink">2x + 4</span> (both equal 10). The <span class="font-medium text-ink">4</span> stays separate because it does not have an <span class="font-medium text-ink">x</span>.</p>
@@ -455,13 +510,13 @@
     </section>
 
     <!-- =========================================================
-         VIEW 4: TEACHER VIEW & PROGRESS DASHBOARD
+         VIEW 4: TEACHER VIEW & PROGRESS DASHBOARD (v2.6)
          ========================================================= -->
     <section id="view-teacher" class="hidden w-full animate-gentle-in">
       <!-- Teacher Top Navigation -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-borderSoft">
         <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-sage-dark">Teacher Dashboard</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sage-dark">Teacher Dashboard • v2.6</span>
           <h1 class="text-2xl sm:text-3xl font-semibold text-ink">8th Grade Math Progress</h1>
         </div>
         <div class="flex items-center gap-2.5">
@@ -479,7 +534,7 @@
       </div>
 
       <!-- Plain-English Quick Start Guide for Teachers -->
-      <div class="rounded-2xl bg-sage-light/70 border border-sage-border p-4 sm:p-5 mb-6">
+      <div class="rounded-2xl bg-sage-light border border-sage-border p-4 sm:p-5 mb-6">
         <div class="flex items-center gap-2 mb-2">
           <span class="px-2.5 py-0.5 rounded-md bg-white border border-sage-border text-sage-dark text-xs font-semibold uppercase tracking-wide">
             Quick Guide
@@ -487,19 +542,19 @@
           <h2 class="text-base sm:text-lg font-semibold text-ink">How Teacher View Works (4 Simple Steps)</h2>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm text-ink leading-relaxed">
-          <div class="p-3 rounded-xl bg-white/90 border border-sage-border/80">
+          <div class="p-3 rounded-xl bg-white border border-sage-border">
             <p class="font-semibold text-sage-dark mb-0.5">1. Google Sheet Sync</p>
             <p class="text-inkMuted">Your Google Sheet is connected so all 10 laptops automatically send practice results to you.</p>
           </div>
-          <div class="p-3 rounded-xl bg-white/90 border border-sage-border/80">
+          <div class="p-3 rounded-xl bg-white border border-sage-border">
             <p class="font-semibold text-sage-dark mb-0.5">2. Enter Names &amp; Codes</p>
             <p class="text-inkMuted">Go to <strong>Student Links &amp; Roster</strong> to type your 10 girls' names and set your own teacher passcode.</p>
           </div>
-          <div class="p-3 rounded-xl bg-white/90 border border-sage-border/80">
+          <div class="p-3 rounded-xl bg-white border border-sage-border">
             <p class="font-semibold text-sage-dark mb-0.5">3. Open Each Link Once</p>
             <p class="text-inkMuted">Open each girl's <strong>Private Link</strong> on her laptop once and bookmark it—that laptop locks 1-to-1 to her.</p>
           </div>
-          <div class="p-3 rounded-xl bg-white/90 border border-sage-border/80">
+          <div class="p-3 rounded-xl bg-white border border-sage-border">
             <p class="font-semibold text-sage-dark mb-0.5">4. Check Class Progress</p>
             <p class="text-inkMuted">Use <strong>Class Progress</strong> anytime to see completed sets, tricky skills, or download a report.</p>
           </div>
@@ -580,7 +635,7 @@
           </div>
         </div>
 
-        <!-- Table Header & Export / Refresh Controls -->
+        <!-- Table Header & Weekly Report / Finish Week / Sync Controls -->
         <div class="calm-card rounded-2xl overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-borderSoft flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -588,8 +643,9 @@
               <p class="text-sm text-inkMuted mt-0.5">
                 <strong>Focus Area</strong> automatically highlights the skill where a student needed extra tries. Click any student's row (or <strong>View</strong>) to see her recent questions.
               </p>
+              <p id="teacher-week-indicator" class="hidden text-xs font-semibold text-sage-dark mt-1"></p>
             </div>
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 id="btn-refresh-sync"
                 type="button"
@@ -599,12 +655,28 @@
                 ↻ Refresh Sync
               </button>
               <button
+                id="btn-open-weekly-report"
+                type="button"
+                title="Preview, print, or save a one-page PDF summary report"
+                class="px-3.5 py-2 rounded-xl bg-sage-light border border-sage-border text-sage-dark font-semibold text-sm hover:bg-white soft-transition"
+              >
+                Weekly PDF Report
+              </button>
+              <button
                 id="btn-export-csv"
                 type="button"
-                title="Download a spreadsheet file you can open in Excel or Google Sheets"
-                class="px-4 py-2 rounded-xl bg-sage text-white font-semibold text-sm hover:bg-sage-dark soft-transition"
+                title="Download raw question-by-question data as a spreadsheet"
+                class="px-3.5 py-2 rounded-xl bg-white border border-borderSoft text-ink font-medium text-sm hover:border-sage hover:bg-sage-light/40 soft-transition"
               >
-                Download Spreadsheet (CSV)
+                Raw CSV
+              </button>
+              <button
+                id="btn-open-finish-week"
+                type="button"
+                title="Archive this week's rows, open the PDF report, and reset all laptops for a new week"
+                class="px-4 py-2 rounded-xl bg-terracotta-light border border-terracotta-border text-terracotta-text font-semibold text-sm hover:bg-terracotta hover:text-white soft-transition"
+              >
+                Finish Week &amp; Reset
               </button>
             </div>
           </div>
@@ -720,7 +792,7 @@
             <button
               id="btn-unpair-computer"
               type="button"
-              class="px-4 py-2.5 rounded-xl bg-white border border-terracotta-border text-terracotta-text font-semibold text-sm hover:bg-terracotta-light soft-transition disabled:opacity-40 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-terracotta"
+              class="px-4 py-2.5 rounded-xl bg-white border border-terracotta-border text-terracotta-text font-semibold text-sm hover:bg-terracotta-light soft-transition disabled:opacity-55 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-terracotta"
             >
               Unpair This Computer
             </button>
@@ -1113,15 +1185,145 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       MODAL: FINISH WEEK, ARCHIVE & RESET ALL LAPTOPS (Passcode-Protected)
+       ========================================================= -->
+  <div id="modal-finish-week" class="hidden fixed inset-0 z-50 bg-ink/30 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="calm-card rounded-2xl p-6 sm:p-7 w-full max-w-md animate-gentle-in">
+      <div class="text-center">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberSoft-light border border-amberSoft-border text-amberSoft-text text-xs font-semibold uppercase tracking-wide mb-2.5">
+          End of Week Routine
+        </div>
+        <h2 class="text-xl font-semibold text-ink mb-1.5">Finish Week &amp; Reset?</h2>
+        <p id="finish-week-summary-text" class="text-sm text-inkMuted leading-relaxed mb-4">
+          This will archive this week's rows and start a clean slate for all 10 students.
+        </p>
+      </div>
+
+      <div class="space-y-3 text-left mb-4">
+        <div class="p-3 rounded-xl bg-canvas border border-borderSoft text-xs text-inkMuted space-y-1">
+          <p><strong class="text-ink">1. Archive safely:</strong> Moves all active rows into your <code class="text-ink">Archive</code> tab labeled with the week below.</p>
+          <p><strong class="text-ink">2. Clear active tab:</strong> Clears <code class="text-ink">Attempts</code> cleanly (keeping headers A–K).</p>
+          <p><strong class="text-ink">3. Reset all 10 laptops:</strong> Automatically resets every student's <em>sets done</em> badges to 0 next time she opens the app.</p>
+        </div>
+
+        <div>
+          <label for="input-finish-week-label" class="block text-xs font-semibold uppercase tracking-wide text-inkMuted mb-1">
+            Week Label (saved in Archive &amp; PDF Report)
+          </label>
+          <input
+            id="input-finish-week-label"
+            type="text"
+            maxlength="50"
+            placeholder="Week of Dec 19, 2026"
+            class="w-full px-3.5 py-2 rounded-xl bg-canvas border border-borderSoft text-sm sm:text-base font-medium text-ink focus:outline-none focus:border-sage focus:bg-white"
+          />
+        </div>
+
+        <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-sage-light/60 border border-sage-border cursor-pointer">
+          <input
+            id="chk-finish-week-open-pdf"
+            type="checkbox"
+            checked
+            class="mt-0.5 h-4 w-4 accent-[#1E635A] rounded shrink-0"
+          />
+          <span class="text-xs sm:text-sm font-medium text-ink">
+            Open printable Weekly PDF Report right after archiving
+          </span>
+        </label>
+
+        <div>
+          <label for="input-finish-week-passcode" class="block text-xs font-semibold uppercase tracking-wide text-inkMuted mb-1 text-center">
+            Enter Teacher Passcode to Confirm
+          </label>
+          <div class="relative w-full">
+            <input
+              id="input-finish-week-passcode"
+              type="password"
+              maxlength="24"
+              autocomplete="off"
+              placeholder="Teacher Passcode"
+              class="w-full pl-4 pr-16 py-2.5 rounded-xl bg-canvas border-2 border-borderSoft text-center text-lg font-semibold tracking-wider text-ink focus:outline-none focus:border-terracotta focus:bg-white"
+            />
+            <button
+              id="btn-toggle-finish-week-passcode"
+              type="button"
+              aria-label="Show passcode"
+              aria-pressed="false"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-white border border-borderSoft text-xs font-semibold text-inkMuted hover:text-ink hover:border-sage soft-transition focus:outline-none focus:ring-2 focus:ring-sage"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p id="finish-week-status-msg" class="hidden text-center text-sm font-medium mb-3"></p>
+
+      <div class="flex items-center justify-center gap-2.5 mt-2">
+        <button
+          id="btn-cancel-finish-week"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-white border border-borderSoft text-inkMuted font-medium text-sm hover:text-ink soft-transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="btn-confirm-finish-week"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-sage text-white font-semibold text-sm hover:bg-sage-dark soft-transition"
+        >
+          Archive &amp; Start New Week
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PRINTABLE / SAVE-AS-PDF WEEKLY SUMMARY REPORT
+       ========================================================= -->
+  <div id="modal-weekly-report" class="hidden fixed inset-0 z-50 bg-ink/35 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5">
+    <div id="modal-weekly-report-shell" class="calm-card rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col bg-white overflow-hidden animate-gentle-in">
+      <!-- Non-printable top toolbar -->
+      <div class="no-print px-5 py-3.5 bg-canvas border-b border-borderSoft flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-ink">Printable Weekly Report</h2>
+          <p class="text-xs text-inkMuted">In the print dialog, choose <strong>Save as PDF</strong> or select your printer.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-print-weekly-report"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-sage text-white font-semibold text-sm hover:bg-sage-dark soft-transition"
+          >
+            Print / Save as PDF
+          </button>
+          <button
+            id="btn-close-weekly-report"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-white border border-borderSoft text-sm font-medium text-inkMuted hover:text-ink soft-transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Formatted 1-page printable report area -->
+      <div id="weekly-report-print-area" class="overflow-y-auto p-6 sm:p-8 flex-1 bg-white text-ink">
+        <!-- Populated dynamically by openWeeklyReportModal() -->
+      </div>
+    </div>
+  </div>
+
   <!-- Minimal Quiet Footer -->
-  <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-inkMuted/80">
+  <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-inkMuted font-medium">
     <div>
       Small raised <span class="font-semibold text-ink">⁻</span> means a negative number • No calculator needed
     </div>
     <button
       id="btn-open-teacher-view"
       type="button"
-      class="text-inkMuted/80 hover:text-sage-dark underline underline-offset-4 transition-colors focus:outline-none"
+      class="text-inkMuted hover:text-sage-dark underline underline-offset-4 transition-colors focus:outline-none"
     >
       Teacher View
     </button>
@@ -1150,6 +1352,8 @@
       RECENT_QUESTIONS: 'math8_recent_questions_v1',
       SUBTOPIC_WATCH: 'math8_subtopic_watch_v1',
       LOCKED_TOPICS: 'math8_locked_topics_v1',
+      WEEK_EPOCH: 'math8_week_epoch_v1',
+      WEEK_LABEL: 'math8_week_label_v1',
     };
 
     // Topics 9–12 stay locked & grayed out by default until unlocked in Teacher View
@@ -1372,6 +1576,8 @@
       recentQuestions: {},
       subtopicWatch: {},
       lockedTopics: [...DEFAULT_LOCKED_TOPICS],
+      weekEpoch: '',
+      weekLabel: '',
       enteredCode: '',
       currentStudent: null,
       currentTopic: null,
@@ -1386,7 +1592,6 @@
       syncState: 'checking',
       historyModalStudentId: '',
       resetTargetStudentId: '',
-      // Interactive topic state for Topic 11 (tables) and Topic 12 (graphing)
       tableProgress: [],
       activeTableRowIdx: 0,
       plottedPoints: [],
@@ -1466,6 +1671,14 @@
           state.lockedTopics = [...DEFAULT_LOCKED_TOPICS];
         }
       } catch (e) { state.lockedTopics = [...DEFAULT_LOCKED_TOPICS]; }
+
+      try {
+        state.weekEpoch = localStorage.getItem(STORAGE_KEYS.WEEK_EPOCH) || '';
+        state.weekLabel = localStorage.getItem(STORAGE_KEYS.WEEK_LABEL) || '';
+      } catch (e) {
+        state.weekEpoch = '';
+        state.weekLabel = '';
+      }
     }
 
     function saveLocalState() {
@@ -1479,12 +1692,14 @@
         localStorage.setItem(STORAGE_KEYS.RECENT_QUESTIONS, JSON.stringify(state.recentQuestions));
         localStorage.setItem(STORAGE_KEYS.SUBTOPIC_WATCH, JSON.stringify(state.subtopicWatch));
         localStorage.setItem(STORAGE_KEYS.LOCKED_TOPICS, JSON.stringify(state.lockedTopics));
+        localStorage.setItem(STORAGE_KEYS.WEEK_EPOCH, state.weekEpoch || '');
+        localStorage.setItem(STORAGE_KEYS.WEEK_LABEL, state.weekLabel || '');
       } catch (err) {
         console.warn('Could not save local state:', err);
       }
     }
 
-    /** Google Apps Script template matching Columns A–K + passcode + topic locks + reset */
+    /** Google Apps Script template matching Columns A–K + passcode + topic locks + weekly archive */
     const APPS_SCRIPT_TEMPLATE = [
       'function doGet(e) { return handleRequest(e); }',
       'function doPost(e) { return handleRequest(e); }',
@@ -1516,6 +1731,17 @@
       '    var roster = JSON.parse(params.roster || "[]");',
       '    var teacherPin = String(params.teacherPasscode || "").trim();',
       '    var lockedTopics = String(params.lockedTopics || "");',
+      '    var existingCfg = configSheet.getDataRange().getValues();',
+      '    var preservedWeekEpoch = String(params.weekEpoch || "").trim();',
+      '    var preservedWeekLabel = String(params.weekLabel || "").trim();',
+      '    if (!preservedWeekEpoch) {',
+      '      for (var p = 1; p < existingCfg.length; p++) {',
+      '        if (String(existingCfg[p][0] || "") === "_week_epoch") {',
+      '          preservedWeekEpoch = String(existingCfg[p][2] || "").trim();',
+      '          preservedWeekLabel = String(existingCfg[p][3] || "").trim();',
+      '        }',
+      '      }',
+      '    }',
       '    configSheet.clearContents();',
       '    configSheet.appendRow(["id", "name", "code", "claimedDeviceId"]);',
       '    roster.forEach(function(s) {',
@@ -1526,6 +1752,9 @@
       '    }',
       '    if (lockedTopics !== "") {',
       '      configSheet.appendRow(["_locked_topics", "Locked Topics", lockedTopics, ""]);',
+      '    }',
+      '    if (preservedWeekEpoch) {',
+      '      configSheet.appendRow(["_week_epoch", "Current Week Start", preservedWeekEpoch, preservedWeekLabel]);',
       '    }',
       '    SpreadsheetApp.flush();',
       '    return jsonResponse({ ok: true, savedTeacherPasscode: teacherPin, savedLockedTopics: lockedTopics });',
@@ -1561,22 +1790,6 @@
       '    return jsonResponse({ ok: true });',
       '  }',
       '',
-      '  if (action === "reset_student_progress") {',
-      '    var resetId = String(params.studentId || "");',
-      '    var deleted = 0;',
-      '    if (resetId) {',
-      '      var attData = attemptsSheet.getDataRange().getValues();',
-      '      for (var d = attData.length - 1; d >= 1; d--) {',
-      '        if (String(attData[d][1] || "") === resetId || String(attData[d][2] || "") === resetId) {',
-      '          attemptsSheet.deleteRow(d + 1);',
-      '          deleted++;',
-      '        }',
-      '      }',
-      '      SpreadsheetApp.flush();',
-      '    }',
-      '    return jsonResponse({ ok: true, deletedRows: deleted });',
-      '  }',
-      '',
       '  if (action === "log_attempt") {',
       '    var att = JSON.parse(params.attempt || "{}");',
       '    if (att && att.studentId && att.studentId !== "st_test") {',
@@ -1598,16 +1811,86 @@
       '    return jsonResponse({ ok: true });',
       '  }',
       '',
+      '  if (action === "reset_student_progress") {',
+      '    var resetId = String(params.studentId || "");',
+      '    var deleted = 0;',
+      '    if (resetId) {',
+      '      var attData = attemptsSheet.getDataRange().getValues();',
+      '      for (var d = attData.length - 1; d >= 1; d--) {',
+      '        if (String(attData[d][1] || "") === resetId || String(attData[d][2] || "") === resetId) {',
+      '          attemptsSheet.deleteRow(d + 1);',
+      '          deleted++;',
+      '        }',
+      '      }',
+      '      SpreadsheetApp.flush();',
+      '    }',
+      '    return jsonResponse({ ok: true, deletedRows: deleted });',
+      '  }',
+      '',
+      '  if (action === "finish_week") {',
+      '    var weekLabel = String(params.weekLabel || "").trim() || ("Week of " + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || "UTC", "MMM d, yyyy"));',
+      '    var weekEpoch = String(params.weekEpoch || "").trim() || new Date().toISOString();',
+      '    var archivedAt = new Date().toISOString();',
+      '    var archiveSheet = ss.getSheetByName("Archive") || ss.insertSheet("Archive");',
+      '    var archiveHeaders = EXPECTED_HEADERS.concat(["WeekLabel", "ArchivedAt"]);',
+      '    if (archiveSheet.getLastRow() === 0) {',
+      '      archiveSheet.appendRow(archiveHeaders);',
+      '    } else {',
+      '      if (!archiveSheet.getRange(1, 12).getValue()) archiveSheet.getRange(1, 12).setValue("WeekLabel");',
+      '      if (!archiveSheet.getRange(1, 13).getValue()) archiveSheet.getRange(1, 13).setValue("ArchivedAt");',
+      '    }',
+      '    var lastAttRow = attemptsSheet.getLastRow();',
+      '    var archivedCount = 0;',
+      '    if (lastAttRow > 1) {',
+      '      var allAtt = attemptsSheet.getRange(2, 1, lastAttRow - 1, Math.max(attemptsSheet.getLastColumn(), 11)).getValues();',
+      '      var rowsToArchive = [];',
+      '      for (var w = 0; w < allAtt.length; w++) {',
+      '        var src = allAtt[w];',
+      '        if (!src[0] && !src[1] && !src[2]) continue;',
+      '        var padded = [];',
+      '        for (var c = 0; c < 11; c++) { padded.push(c < src.length ? src[c] : ""); }',
+      '        padded.push(weekLabel);',
+      '        padded.push(archivedAt);',
+      '        rowsToArchive.push(padded);',
+      '      }',
+      '      if (rowsToArchive.length > 0) {',
+      '        archiveSheet.getRange(archiveSheet.getLastRow() + 1, 1, rowsToArchive.length, 13).setValues(rowsToArchive);',
+      '        archivedCount = rowsToArchive.length;',
+      '      }',
+      '      attemptsSheet.deleteRows(2, lastAttRow - 1);',
+      '    }',
+      '    attemptsSheet.getRange(1, 1, 1, EXPECTED_HEADERS.length).setValues([EXPECTED_HEADERS]);',
+      '    var cfgDataW = configSheet.getDataRange().getValues();',
+      '    var foundEpoch = false;',
+      '    for (var eIdx = 1; eIdx < cfgDataW.length; eIdx++) {',
+      '      if (String(cfgDataW[eIdx][0] || "") === "_week_epoch") {',
+      '        configSheet.getRange(eIdx + 1, 3).setValue(weekEpoch);',
+      '        configSheet.getRange(eIdx + 1, 4).setValue(weekLabel);',
+      '        foundEpoch = true;',
+      '      }',
+      '    }',
+      '    if (!foundEpoch) {',
+      '      configSheet.appendRow(["_week_epoch", "Current Week Start", weekEpoch, weekLabel]);',
+      '    }',
+      '    SpreadsheetApp.flush();',
+      '    return jsonResponse({ ok: true, archivedRows: archivedCount, weekEpoch: weekEpoch, weekLabel: weekLabel });',
+      '  }',
+      '',
       '  var cfgRows = configSheet.getDataRange().getValues();',
       '  var rosterOut = [];',
       '  var teacherPinOut = "";',
       '  var lockedTopicsOut = null;',
+      '  var weekEpochOut = "";',
+      '  var weekLabelOut = "";',
       '  for (var r = 1; r < cfgRows.length; r++) {',
       '    var rowId = String(cfgRows[r][0] || "");',
       '    if (rowId === "_teacher_pin") {',
       '      teacherPinOut = String(cfgRows[r][2] || "").trim();',
       '    } else if (rowId === "_locked_topics") {',
       '      lockedTopicsOut = String(cfgRows[r][2] || "");',
+      '    } else if (rowId === "_week_epoch") {',
+      '      weekEpochOut = String(cfgRows[r][2] || "").trim();',
+      '      weekLabelOut = String(cfgRows[r][3] || "").trim();',
       '    } else if (rowId) {',
       '      rosterOut.push({',
       '        id: rowId,',
@@ -1643,6 +1926,8 @@
       '    roster: rosterOut,',
       '    teacherPasscode: teacherPinOut,',
       '    lockedTopics: lockedTopicsOut,',
+      '    weekEpoch: weekEpochOut,',
+      '    weekLabel: weekLabelOut,',
       '    attempts: attemptsOut',
       '  });',
       '}',
@@ -1653,16 +1938,11 @@
     ].join('\n');
 
     /**
-     * Normalizes an attempt record coming back from Google Sheets so both:
-     *  - Standard 11-column rows (A=timestamp ... K=id)
-     *  - Shifted historical rows (where A was att_... or blank and B=timestamp, C=studentId)
-     *  - Earlier 10-col rows (A=id, B=timestamp, C=studentId)
-     * all load cleanly into Teacher View without dropping history!
+     * Normalizes attempt rows from Google Sheets (handles standard 11-column rows
+     * and shifted historical rows starting in Column B).
      */
     function normalizeSheetAttempt(raw, idx) {
       if (!raw || typeof raw !== 'object') return null;
-
-      // Case 1: Already standard (studentId starts with "st_" or matches roster)
       const isStudentId = (val) => /^st_/.test(String(val || '').trim());
 
       if (isStudentId(raw.studentId)) {
@@ -1681,19 +1961,37 @@
         };
       }
 
-      // Case 2: Shifted 1 column right (e.g. A was att_... or empty, B was timestamp, C was studentId)
       if (isStudentId(raw.studentName)) {
         return {
-          id: String(raw.timestamp && String(raw.timestamp).startsWith('att_') ? raw.timestamp : `shifted_${idx}_${raw.studentId || ''}`),
+          id: String((/^att_/.test(String(raw.timestamp || '')) ? raw.timestamp : '') || raw.id || `row_${idx}_${raw.studentId || ''}`),
           timestamp: String(raw.studentId || ''),
           studentId: String(raw.studentName || '').trim(),
           studentName: String(raw.topicId || ''),
           topicId: String(raw.topicTitle || ''),
           topicTitle: String(raw.questionText || ''),
-          questionText: String(raw.firstTryCorrect || ''),
-          firstTryCorrect: String(raw.triesUsed).toUpperCase() === 'TRUE' || String(raw.answerGiven).toUpperCase() === 'TRUE',
-          triesUsed: Number(raw.answerGiven) || 1,
+          questionText: typeof raw.firstTryCorrect === 'string' ? raw.firstTryCorrect : String(raw.questionText || ''),
+          firstTryCorrect: String(raw.triesUsed).toUpperCase() === 'TRUE' || raw.triesUsed === true,
+          triesUsed: Number(raw.answerGiven || 1) || 1,
           answerGiven: '',
+          subtopic: '',
+        };
+      }
+
+      const byName = state.roster.find(
+        (s) => s.name && String(raw.studentName || '').trim().toLowerCase() === s.name.trim().toLowerCase()
+      );
+      if (byName) {
+        return {
+          id: String(raw.id || `row_${idx}_${raw.timestamp || ''}`),
+          timestamp: String(raw.timestamp || ''),
+          studentId: byName.id,
+          studentName: byName.name,
+          topicId: String(raw.topicId || ''),
+          topicTitle: String(raw.topicTitle || ''),
+          questionText: String(raw.questionText || ''),
+          firstTryCorrect: raw.firstTryCorrect === true || String(raw.firstTryCorrect).toUpperCase() === 'TRUE',
+          triesUsed: Number(raw.triesUsed || 1) || 1,
+          answerGiven: String(raw.answerGiven || ''),
           subtopic: String(raw.subtopic || ''),
         };
       }
@@ -1701,33 +1999,45 @@
       return null;
     }
 
-    function updateSyncBadges(status, detail) {
+    /** Updates the sync status pills in the Teacher View header and Sync tab */
+    function updateSyncBadges(status, text) {
       const topBadge = document.getElementById('teacher-sync-status');
       const cardBadge = document.getElementById('firebase-status-badge');
-      state.syncState = status;
-
       const labelMap = {
-        connected: detail || 'Synced with Google Sheet',
         checking: 'Checking Sheet...',
-        offline: 'Offline (Local Only)',
-        error: detail || 'Check Sheet Script',
+        connected: 'Synced with Google Sheet',
+        error: 'Sheet Unreachable',
+        offline: 'Local Mode',
       };
-      const text = labelMap[status] || 'Synced';
-
-      [topBadge, cardBadge].forEach((el) => {
-        if (!el) return;
-        el.textContent = text;
-        if (status === 'connected') {
-          el.className = 'px-3 py-1.5 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-xs sm:text-sm font-medium';
-        } else if (status === 'checking') {
-          el.className = 'px-3 py-1.5 rounded-full bg-sage-light border border-sage-border text-sage-dark text-xs sm:text-sm font-medium';
-        } else {
-          el.className = 'px-3 py-1.5 rounded-full bg-amberSoft-light border border-amberSoft-border text-amberSoft-text text-xs sm:text-sm font-medium';
-        }
-      });
+      const clsMap = {
+        checking: 'px-3 py-1.5 rounded-full bg-canvas border border-borderSoft text-inkMuted text-xs sm:text-sm font-medium',
+        connected: 'px-3 py-1.5 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-xs sm:text-sm font-semibold',
+        error: 'px-3 py-1.5 rounded-full bg-terracotta-light border border-terracotta-border text-terracotta-text text-xs sm:text-sm font-semibold',
+        offline: 'px-3 py-1.5 rounded-full bg-amberSoft-light border border-amberSoft-border text-amberSoft-text text-xs sm:text-sm font-medium',
+      };
+      const cardClsMap = {
+        checking: 'px-3 py-1 rounded-full bg-canvas border border-borderSoft text-xs font-semibold text-inkMuted',
+        connected: 'px-3 py-1 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-xs font-semibold text-emeraldCalm-text',
+        error: 'px-3 py-1 rounded-full bg-terracotta-light border border-terracotta-border text-xs font-semibold text-terracotta-text',
+        offline: 'px-3 py-1 rounded-full bg-amberSoft-light border border-amberSoft-border text-xs font-semibold text-amberSoft-text',
+      };
+      state.syncState = status;
+      const label = text || labelMap[status] || labelMap.checking;
+      if (topBadge) {
+        topBadge.textContent = label;
+        topBadge.className = clsMap[status] || clsMap.checking;
+      }
+      if (cardBadge) {
+        cardBadge.textContent = label;
+        cardBadge.className = cardClsMap[status] || cardClsMap.checking;
+      }
     }
 
+    let lastSheetSyncTime = 0;
+    let sheetSyncInFlight = false;
+
     async function syncFromGoogleSheet(showFeedback = false) {
+      if (sheetSyncInFlight && !showFeedback) return false;
       const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
       const fbEl = document.getElementById('sheet-sync-feedback');
       if (!baseUrl) {
@@ -1735,6 +2045,8 @@
         return false;
       }
 
+      sheetSyncInFlight = true;
+      lastSheetSyncTime = Date.now();
       updateSyncBadges('checking');
       try {
         const url = new URL(baseUrl);
@@ -1752,14 +2064,21 @@
             code: String(r.code || `11${String(i + 1).padStart(2, '0')}`),
             claimedDeviceId: String(r.claimedDeviceId || ''),
           }));
+          if (state.currentStudent && !state.currentStudent.isTest) {
+            const updatedSt = state.roster.find((s) => s.id === state.currentStudent.id);
+            if (updatedSt) {
+              state.currentStudent = updatedSt;
+              const greeting = document.getElementById('menu-student-greeting');
+              if (greeting) greeting.textContent = `Hi, ${updatedSt.name}!`;
+            }
+          }
         }
 
         if (data.teacherPasscode && String(data.teacherPasscode).trim().length >= 4) {
           state.teacherPasscode = String(data.teacherPasscode).trim();
         }
 
-        if (typeof data.lockedTopics === 'string' && data.lockedTopics.length >= 0) {
-          // Only override local locked topics if the key existed in sheet response
+        if (typeof data.lockedTopics === 'string') {
           if (data.lockedTopics === 'NONE') {
             state.lockedTopics = [];
           } else if (data.lockedTopics.trim().length > 0) {
@@ -1767,18 +2086,51 @@
           }
         }
 
+        // Detect new-week timestamp set by "Finish Week & Reset"
+        const remoteEpoch = String(data.weekEpoch || '').trim();
+        const remoteWeekLabel = String(data.weekLabel || '').trim();
+        if (remoteEpoch && remoteEpoch !== state.weekEpoch) {
+          const epochTime = Date.parse(remoteEpoch) || 0;
+          state.attempts = state.attempts.filter((a) => {
+            if (!a || !a._localOnly || a.studentId === 'st_test') return false;
+            const t = Date.parse(a.timestamp || '') || 0;
+            return epochTime > 0 && t > epochTime;
+          });
+          state.subtopicWatch = {};
+          state.recentQuestions = {};
+          state.weekEpoch = remoteEpoch;
+          state.weekLabel = remoteWeekLabel;
+        } else if (remoteWeekLabel) {
+          state.weekLabel = remoteWeekLabel;
+        }
+
         if (Array.isArray(data.attempts)) {
+          const prevRealIds = new Set(
+            state.attempts
+              .filter((a) => a && a.studentId && a.studentId !== 'st_test')
+              .map((a) => a.studentId)
+          );
           const normalized = [];
           data.attempts.forEach((row, idx) => {
             const norm = normalizeSheetAttempt(row, idx);
             if (norm) normalized.push(norm);
           });
-          // Merge by id (preferring sheet rows, keeping any unsynced local attempts that aren't in sheet yet)
-          if (normalized.length > 0) {
-            const sheetIds = new Set(normalized.map((a) => a.id));
-            const extraLocal = state.attempts.filter((a) => a && a.id && !sheetIds.has(a.id) && a.studentId !== 'st_test' && a._localOnly);
-            state.attempts = [...normalized, ...extraLocal];
-          }
+          const sheetIds = new Set(normalized.map((a) => a.id));
+          const extraLocal = state.attempts.filter(
+            (a) => a && a.id && !sheetIds.has(a.id) && a.studentId !== 'st_test' && a._localOnly
+          );
+          state.attempts = [...normalized, ...extraLocal];
+
+          const currentRealIds = new Set(
+            state.attempts
+              .filter((a) => a && a.studentId && a.studentId !== 'st_test')
+              .map((a) => a.studentId)
+          );
+          prevRealIds.forEach((stId) => {
+            if (!currentRealIds.has(stId) && state.subtopicWatch && state.subtopicWatch[stId]) {
+              delete state.subtopicWatch[stId];
+            }
+          });
         }
 
         saveLocalState();
@@ -1790,6 +2142,18 @@
         }
         if (state.currentStudent) renderTopicMenu();
         updateLoginScreenUI();
+
+        const teacherView = document.getElementById('view-teacher');
+        const anyModalOpen = [
+          'modal-teacher-login',
+          'modal-student-history',
+          'modal-reset-student-progress',
+          'modal-finish-week',
+          'modal-weekly-report',
+        ].some((id) => !document.getElementById(id)?.classList.contains('hidden'));
+        if (teacherView && !teacherView.classList.contains('hidden') && state.activeTeacherTab === 'progress' && !anyModalOpen) {
+          renderTeacherDashboard();
+        }
         return true;
       } catch (err) {
         console.warn('Sheet sync error:', err);
@@ -1800,6 +2164,8 @@
           fbEl.classList.remove('hidden');
         }
         return false;
+      } finally {
+        sheetSyncInFlight = false;
       }
     }
 
@@ -1812,6 +2178,10 @@
         url.searchParams.set('roster', JSON.stringify(state.roster));
         url.searchParams.set('teacherPasscode', state.teacherPasscode);
         url.searchParams.set('lockedTopics', state.lockedTopics.length > 0 ? state.lockedTopics.join(',') : 'NONE');
+        if (state.weekEpoch) {
+          url.searchParams.set('weekEpoch', state.weekEpoch);
+          url.searchParams.set('weekLabel', state.weekLabel || '');
+        }
         const resp = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
         if (!resp.ok) return { ok: false, reason: 'http' };
         return await resp.json();
@@ -1894,217 +2264,261 @@
       }
     }
 
+    async function finishWeekOnSheet(weekLabel, weekEpoch) {
+      const baseUrl = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (!baseUrl) return { ok: false, reason: 'no_url' };
+      try {
+        const url = new URL(baseUrl);
+        url.searchParams.set('action', 'finish_week');
+        url.searchParams.set('weekLabel', weekLabel);
+        url.searchParams.set('weekEpoch', weekEpoch);
+        const resp = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+        if (!resp.ok) return { ok: false, reason: 'http' };
+        return await resp.json();
+      } catch (err) {
+        console.warn('Could not archive week on sheet:', err);
+        return { ok: false, reason: 'network' };
+      }
+    }
+
     // =========================================================
-    // 4. VIEW SWITCHING & PRIVATE STUDENT LOGIN LOGIC
+    // 4. VIEW SWITCHING, PRIVATE LOGIN & DEVICE PAIRING
     // =========================================================
     function showView(viewId) {
-      const ids = ['view-student-login', 'view-menu', 'view-practice', 'view-complete', 'view-teacher'];
-      ids.forEach((id) => {
+      ['view-student-login', 'view-menu', 'view-practice', 'view-complete', 'view-teacher'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', id !== viewId);
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function updateLoginScreenUI() {
-      const pairedBanner = document.getElementById('paired-device-banner');
-      const pairedNameEl = document.getElementById('paired-device-student-name');
-      const heading = document.getElementById('student-login-heading');
-      const subtitle = document.getElementById('student-login-subtitle');
+    function isTopicLocked(topicId) {
+      return Array.isArray(state.lockedTopics) && state.lockedTopics.includes(topicId);
+    }
 
-      const pairedStudent = state.pairedStudentId
-        ? state.roster.find((s) => s.id === state.pairedStudentId)
-        : null;
-
-      if (pairedStudent) {
-        if (pairedBanner) pairedBanner.classList.remove('hidden');
-        if (pairedNameEl) pairedNameEl.textContent = pairedStudent.name;
-        if (heading) heading.textContent = `Hi, ${pairedStudent.name}!`;
-        if (subtitle) subtitle.textContent = 'Enter your 4-digit personal code to start practicing.';
-      } else {
-        if (pairedBanner) pairedBanner.classList.add('hidden');
-        if (heading) heading.textContent = 'Welcome to Math Practice';
-        if (subtitle) subtitle.textContent = 'Enter your 4-digit personal code to open your page.';
-      }
-
-      renderCodeSlots();
+    function showPairedBlockedNotice(message) {
+      const box = document.getElementById('paired-device-blocked-box');
+      const txt = document.getElementById('paired-device-blocked-text');
+      const errEl = document.getElementById('student-login-error');
+      if (errEl) errEl.classList.add('hidden');
+      if (txt) txt.textContent = message;
+      if (box) box.classList.remove('hidden');
     }
 
     function renderCodeSlots() {
-      const slots = document.querySelectorAll('[data-code-slot]');
-      slots.forEach((slot, i) => {
-        const ch = state.enteredCode[i] || '';
+      document.querySelectorAll('[data-code-slot]').forEach((slot, idx) => {
+        const ch = state.enteredCode[idx] || '';
         slot.textContent = ch ? '•' : '';
-        if (i === state.enteredCode.length) {
-          slot.classList.add('border-sage');
-          slot.classList.remove('border-borderSoft');
-        } else {
-          slot.classList.remove('border-sage');
-          slot.classList.add('border-borderSoft');
-        }
+        const isActive = idx === state.enteredCode.length;
+        slot.classList.toggle('border-sage', isActive || Boolean(ch));
+        slot.classList.toggle('border-borderSoft', !isActive && !ch);
       });
     }
 
-    async function handleStudentCodeComplete() {
-      const code = state.enteredCode;
-      const errEl = document.getElementById('student-login-error');
-      const blockedBox = document.getElementById('paired-device-blocked-box');
-      const blockedText = document.getElementById('paired-device-blocked-text');
-      const retName = document.getElementById('btn-return-paired-name');
-      if (errEl) errEl.classList.add('hidden');
-      if (blockedBox) blockedBox.classList.add('hidden');
+    function updateLoginScreenUI() {
+      const heading = document.getElementById('student-login-heading');
+      const subtitle = document.getElementById('student-login-subtitle');
+      const banner = document.getElementById('paired-device-banner');
+      const bannerName = document.getElementById('paired-device-student-name');
+      const returnBtn = document.getElementById('btn-return-paired-login');
+      const returnName = document.getElementById('btn-return-paired-name');
 
-      // Always allow dedicated Test Student (0000) without locking this computer
-      if (code === '0000') {
-        state.currentStudent = { ...TEST_STUDENT };
-        state.enteredCode = '';
-        renderCodeSlots();
-        enterStudentMenu();
-        return;
+      const pairedSt = state.pairedStudentId
+        ? state.roster.find((s) => s.id === state.pairedStudentId)
+        : null;
+
+      if (pairedSt) {
+        if (heading) heading.textContent = `Welcome back, ${pairedSt.name}`;
+        if (subtitle) subtitle.textContent = 'Enter your 4-digit personal code to open your page.';
+        if (bannerName) bannerName.textContent = pairedSt.name;
+        if (banner) banner.classList.remove('hidden');
+        if (returnName) returnName.textContent = pairedSt.name;
+        if (returnBtn) returnBtn.classList.remove('hidden');
+      } else {
+        if (heading) heading.textContent = 'Welcome to Math Practice';
+        if (subtitle) subtitle.textContent = 'Enter your 4-digit personal code to open your page.';
+        if (banner) banner.classList.add('hidden');
+        if (returnBtn) returnBtn.classList.add('hidden');
       }
-
-      const student = state.roster.find((s) => String(s.code).trim() === code);
-      if (!student) {
-        if (errEl) {
-          errEl.textContent = 'That code did not match. Check your personal card or ask your teacher.';
-          errEl.classList.remove('hidden');
-        }
-        state.enteredCode = '';
-        setTimeout(renderCodeSlots, 180);
-        return;
-      }
-
-      // Check local browser pairing lock
-      if (state.pairedStudentId && state.pairedStudentId !== student.id) {
-        const owner = state.roster.find((s) => s.id === state.pairedStudentId);
-        const ownerName = owner ? owner.name : 'another student';
-        if (blockedText) {
-          blockedText.textContent = `This computer is set up for ${ownerName}. Ask your teacher if you need to switch computers.`;
-        }
-        if (retName) retName.textContent = ownerName;
-        if (blockedBox) blockedBox.classList.remove('hidden');
-        state.enteredCode = '';
-        renderCodeSlots();
-        return;
-      }
-
-      // Check remote 1-to-1 lock on Google Sheet
-      const claimRes = await claimStudentDeviceOnSheet(student.id, state.deviceUuid);
-      if (claimRes && claimRes.ok === false) {
-        if (errEl) {
-          errEl.textContent = `${student.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`;
-          errEl.classList.remove('hidden');
-        }
-        state.enteredCode = '';
-        renderCodeSlots();
-        return;
-      }
-
-      // Pair this computer to the student
-      student.claimedDeviceId = state.deviceUuid;
-      state.pairedStudentId = student.id;
-      state.currentStudent = student;
-      state.enteredCode = '';
-      saveLocalState();
       renderCodeSlots();
-      enterStudentMenu();
     }
 
     function enterStudentMenu() {
-      const greetingEl = document.getElementById('menu-student-greeting');
-      if (greetingEl && state.currentStudent) {
-        greetingEl.textContent = state.currentStudent.isTest
-          ? 'Hi, Test Student! (0000)'
-          : `Hi, ${state.currentStudent.name}!`;
+      const st = state.currentStudent;
+      if (!st) return;
+      const greeting = document.getElementById('menu-student-greeting');
+      if (greeting) {
+        greeting.textContent = st.isTest ? 'Test Student (Not Saved to Sheet)' : `Hi, ${st.name}!`;
       }
       renderTopicMenu();
       showView('view-menu');
     }
 
-    function handlePrivateLinkParam() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const studentId = params.get('student') || params.get('s');
-        if (!studentId) return;
-        const target = state.roster.find((s) => s.id === studentId);
-        if (!target) return;
-        if (!state.pairedStudentId) {
-          // Wait for student code OR gently greet them by pairing banner
-          state.pairedStudentId = target.id;
-          target.claimedDeviceId = state.deviceUuid;
-          saveLocalState();
-          claimStudentDeviceOnSheet(target.id, state.deviceUuid);
+    async function handleStudentCodeComplete() {
+      const code = String(state.enteredCode || '');
+      const errEl = document.getElementById('student-login-error');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (code === TEST_STUDENT.code) {
+        state.enteredCode = '';
+        renderCodeSlots();
+        document.getElementById('paired-device-blocked-box')?.classList.add('hidden');
+        state.currentStudent = { ...TEST_STUDENT };
+        enterStudentMenu();
+        return;
+      }
+
+      const matched = state.roster.find((s) => String(s.code) === code);
+      if (!matched) {
+        state.enteredCode = '';
+        renderCodeSlots();
+        if (errEl) {
+          errEl.textContent = 'That code did not match. Check your personal card or ask your teacher.';
+          errEl.classList.remove('hidden');
         }
-      } catch (e) { /* ignore malformed URL */ }
+        return;
+      }
+
+      if (state.pairedStudentId && state.pairedStudentId !== matched.id) {
+        const pairedSt = state.roster.find((s) => s.id === state.pairedStudentId);
+        const ownerName = pairedSt ? pairedSt.name : 'another student';
+        state.enteredCode = '';
+        renderCodeSlots();
+        showPairedBlockedNotice(`This computer is set up for ${ownerName}. Ask your teacher if you need to switch.`);
+        return;
+      }
+
+      if (matched.claimedDeviceId && matched.claimedDeviceId !== state.deviceUuid) {
+        state.enteredCode = '';
+        renderCodeSlots();
+        showPairedBlockedNotice(`${matched.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`);
+        return;
+      }
+
+      const claim = await claimStudentDeviceOnSheet(matched.id, state.deviceUuid);
+      if (claim && claim.ok === false) {
+        matched.claimedDeviceId = claim.claimedDeviceId || 'other_device';
+        saveLocalState();
+        state.enteredCode = '';
+        renderCodeSlots();
+        showPairedBlockedNotice(`${matched.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`);
+        return;
+      }
+
+      state.pairedStudentId = matched.id;
+      matched.claimedDeviceId = state.deviceUuid;
+      state.currentStudent = matched;
+      state.enteredCode = '';
+      saveLocalState();
+      document.getElementById('paired-device-blocked-box')?.classList.add('hidden');
+      enterStudentMenu();
+    }
+
+    /** Handles direct private student links (?student=st_X) with 1-to-1 laptop pairing */
+    function handlePrivateLinkParam() {
+      let paramId = '';
+      try {
+        paramId = new URLSearchParams(window.location.search).get('student') || '';
+      } catch (e) {
+        return false;
+      }
+      if (!paramId) return false;
+
+      const target = state.roster.find((s) => s.id === paramId);
+      if (!target) return false;
+
+      if (state.pairedStudentId && state.pairedStudentId !== target.id) {
+        const pairedSt = state.roster.find((s) => s.id === state.pairedStudentId);
+        const ownerName = pairedSt ? pairedSt.name : 'another student';
+        updateLoginScreenUI();
+        showPairedBlockedNotice(`This computer is set up for ${ownerName}. Ask your teacher if you need to switch.`);
+        showView('view-student-login');
+        return true;
+      }
+
+      if (target.claimedDeviceId && target.claimedDeviceId !== state.deviceUuid) {
+        updateLoginScreenUI();
+        showPairedBlockedNotice(`${target.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`);
+        showView('view-student-login');
+        return true;
+      }
+
+      state.pairedStudentId = target.id;
+      target.claimedDeviceId = state.deviceUuid;
+      state.currentStudent = target;
+      saveLocalState();
+      enterStudentMenu();
+
+      claimStudentDeviceOnSheet(target.id, state.deviceUuid).then((claim) => {
+        if (claim && claim.ok === false) {
+          state.pairedStudentId = '';
+          target.claimedDeviceId = claim.claimedDeviceId || 'other_device';
+          state.currentStudent = null;
+          saveLocalState();
+          updateLoginScreenUI();
+          showPairedBlockedNotice(`${target.name}'s account is already signed in on another laptop. Ask your teacher to click Reset Laptop if you switched computers.`);
+          showView('view-student-login');
+        }
+      });
+      return true;
     }
 
     // =========================================================
-    // 5. TOPIC MENU & LOCKED TOPICS (NO TEST PREVIEW BYPASS)
+    // 5. TOPIC SELECTION MENU (WITH UNIFORM LOCKED STATE)
     // =========================================================
-    function isTopicLocked(topicId) {
-      return Array.isArray(state.lockedTopics) && state.lockedTopics.includes(topicId);
-    }
-
     function renderTopicMenu() {
       const container = document.getElementById('topic-list');
       if (!container) return;
-      const stId = state.currentStudent ? state.currentStudent.id : '';
+
+      const st = state.currentStudent;
+      const stAttempts = st && !st.isTest
+        ? state.attempts.filter((a) => a.studentId === st.id)
+        : [];
 
       container.innerHTML = TOPICS.map((topic) => {
         const locked = isTopicLocked(topic.id);
-        const qCount = state.attempts.filter((a) => a.studentId === stId && a.topicId === topic.id).length;
+        const qCount = stAttempts.filter((a) => a.topicId === topic.id).length;
         const setsDone = Math.floor(qCount / QUESTIONS_PER_SET);
+        const badgeHtml = locked
+          ? `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-dashed border-borderSoft text-xs font-semibold text-inkMuted">🔒 Locked</span>`
+          : setsDone > 0
+            ? `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-xs font-semibold text-emeraldCalm-text">✓ ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done</span>`
+            : `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sage-light border border-sage-border text-xs font-semibold text-sage-dark">Start →</span>`;
 
-        if (locked) {
-          return `
-            <div
-              aria-disabled="true"
-              class="w-full text-left rounded-2xl p-4 sm:p-5 bg-canvas/70 border border-borderSoft opacity-60 cursor-not-allowed flex items-center justify-between gap-4 select-none"
-            >
-              <div class="flex items-start gap-3.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-white border border-borderSoft text-inkMuted font-semibold text-sm flex items-center justify-center shrink-0">
-                  ${topic.number}
-                </div>
-                <div class="min-w-0">
-                  <h3 class="text-base sm:text-lg font-semibold text-inkMuted leading-snug">${escapeHtml(topic.title)}</h3>
-                  <p class="text-sm text-inkMuted/90 mt-0.5 leading-snug">${escapeHtml(topic.shortDesc)}</p>
-                </div>
-              </div>
-              <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-borderSoft text-xs font-semibold text-inkMuted">
-                <span aria-hidden="true">🔒</span> Locked
-              </span>
-            </div>
-          `;
-        }
-
-        const badge = setsDone > 0
-          ? `<span class="shrink-0 px-2.5 py-1 rounded-full bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text text-xs font-semibold">✓ ${setsDone} ${setsDone === 1 ? 'set' : 'sets'} done</span>`
-          : `<span class="shrink-0 text-sage text-lg font-semibold" aria-hidden="true">→</span>`;
+        const cardCls = locked
+          ? 'w-full text-left rounded-2xl p-4 sm:p-5 bg-canvas/90 border-2 border-dashed border-borderSoft opacity-75 cursor-not-allowed flex items-center justify-between gap-4'
+          : 'w-full text-left calm-card rounded-2xl p-4 sm:p-5 hover:border-sage hover:bg-sage-light/25 soft-transition flex items-center justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-sage';
 
         return `
           <button
             type="button"
-            data-start-topic="${topic.id}"
-            class="w-full text-left calm-card rounded-2xl p-4 sm:p-5 hover:border-sage hover:bg-sage-light/30 soft-transition flex items-center justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-sage"
+            data-topic-id="${escapeHtml(topic.id)}"
+            ${locked ? 'disabled aria-disabled="true"' : ''}
+            class="${cardCls}"
           >
             <div class="flex items-start gap-3.5 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-sage-light border border-sage-border text-sage-dark font-semibold text-sm flex items-center justify-center shrink-0">
+              <span class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-sm sm:text-base font-bold ${locked ? 'bg-white border border-borderSoft text-inkMuted' : 'bg-sage text-white'}">
                 ${topic.number}
-              </div>
+              </span>
               <div class="min-w-0">
-                <h3 class="text-base sm:text-lg font-semibold text-ink leading-snug">${escapeHtml(topic.title)}</h3>
-                <p class="text-sm text-inkMuted mt-0.5 leading-snug">${escapeHtml(topic.shortDesc)}</p>
+                <h3 class="text-base sm:text-lg font-semibold ${locked ? 'text-inkMuted' : 'text-ink'} leading-snug">
+                  ${escapeHtml(topic.title)}
+                </h3>
+                <p class="text-xs sm:text-sm text-inkMuted mt-0.5 leading-relaxed">
+                  ${escapeHtml(topic.shortDesc)}
+                </p>
               </div>
             </div>
-            ${badge}
+            ${badgeHtml}
           </button>
         `;
       }).join('');
 
-      container.querySelectorAll('[data-start-topic]').forEach((btn) => {
+      container.querySelectorAll('[data-topic-id]').forEach((btn) => {
+        if (btn.disabled) return;
         btn.addEventListener('click', () => {
-          const topicId = btn.getAttribute('data-start-topic');
-          const topic = TOPICS.find((t) => t.id === topicId);
+          const id = btn.getAttribute('data-topic-id');
+          const topic = TOPICS.find((t) => t.id === id);
           if (topic && !isTopicLocked(topic.id)) {
             startTopicPractice(topic);
           }
@@ -2113,86 +2527,74 @@
     }
 
     // =========================================================
-    // 6. SUBTOPIC WATCH COACHING & QUESTION DEDUPLICATION
+    // 6. SUBTOPIC WATCH MEMORY (GENTLE HEADS-UP NOTES)
     // =========================================================
-    function recordSubtopicMiss(studentId, topicId, subtopic, tip) {
-      if (!studentId || !topicId || !subtopic) return;
-      if (!state.subtopicWatch[studentId]) state.subtopicWatch[studentId] = {};
-      if (!state.subtopicWatch[studentId][topicId]) state.subtopicWatch[studentId][topicId] = {};
-      state.subtopicWatch[studentId][topicId][subtopic] = {
-        misses: (state.subtopicWatch[studentId][topicId][subtopic]?.misses || 0) + 1,
-        tip: tip || `Take an extra second on "${subtopic}" — watch signs and steps carefully.`,
+    function getSubtopicWatchNote(studentId, topicId, subtopic) {
+      if (!studentId || !topicId || !subtopic) return null;
+      const stMap = state.subtopicWatch && state.subtopicWatch[studentId];
+      if (!stMap) return null;
+      const entry = stMap[`${topicId}::${subtopic}`];
+      if (!entry || !entry.tip) return null;
+      return entry;
+    }
+
+    function recordSubtopicMiss(studentId, topicId, subtopic, tipText) {
+      if (!studentId || studentId === 'st_test' || !topicId || !subtopic) return;
+      if (!state.subtopicWatch || typeof state.subtopicWatch !== 'object') {
+        state.subtopicWatch = {};
+      }
+      if (!state.subtopicWatch[studentId]) {
+        state.subtopicWatch[studentId] = {};
+      }
+      const key = `${topicId}::${subtopic}`;
+      const existing = state.subtopicWatch[studentId][key];
+      state.subtopicWatch[studentId][key] = {
+        tip: String(tipText || existing?.tip || 'Take an extra second on this type of question — watch signs and steps carefully.'),
+        misses: (existing?.misses || 0) + 1,
+        updatedAt: new Date().toISOString(),
       };
       saveLocalState();
     }
 
     function clearSubtopicWatchOnMastery(studentId, topicId, subtopic) {
-      if (!studentId || !state.subtopicWatch[studentId]?.[topicId]?.[subtopic]) return;
-      delete state.subtopicWatch[studentId][topicId][subtopic];
-      saveLocalState();
-    }
-
-    function getSubtopicWatchNote(studentId, topicId, subtopic) {
-      return state.subtopicWatch?.[studentId]?.[topicId]?.[subtopic] || null;
-    }
-
-    function wasRecentlyAsked(topicId, key) {
-      const list = state.recentQuestions[topicId] || [];
-      return list.includes(key);
-    }
-
-    function markRecentlyAsked(topicId, key) {
-      if (!state.recentQuestions[topicId]) state.recentQuestions[topicId] = [];
-      state.recentQuestions[topicId].push(key);
-      if (state.recentQuestions[topicId].length > 30) {
-        state.recentQuestions[topicId].shift();
+      if (!studentId || !topicId || !subtopic) return;
+      const stMap = state.subtopicWatch && state.subtopicWatch[studentId];
+      if (!stMap) return;
+      const key = `${topicId}::${subtopic}`;
+      if (stMap[key]) {
+        delete stMap[key];
+        saveLocalState();
       }
-      saveLocalState();
     }
 
     // =========================================================
-    // 7. PROCEDURAL MATH GENERATORS (WHOLE NUMBERS & INTEGERS)
-    //    NO FRACTIONS, NO DECIMALS — RICH VARIATIONS
+    // 7. QUESTION GENERATOR ROUTER (WITH NO-REPEAT DEDUP)
     // =========================================================
     function generateQuestionForTopic(topicId) {
-      for (let attempt = 0; attempt < 25; attempt++) {
-        let q = null;
-        switch (topicId) {
-          case 'signed_numbers': q = genSignedNumbers(); break;
-          case 'like_terms': q = genLikeTerms(); break;
-          case 'distribute': q = genDistribute(); break;
-          case 'one_step_eq': q = genOneStepEq(); break;
-          case 'one_step_int': q = genOneStepInt(); break;
-          case 'eval_expr': q = genEvalExpr(); break;
-          case 'area_perim': q = genAreaPerim(); break;
-          case 'two_step_eq': q = genTwoStepEq(); break;
-          case 'slope_intercept_id': q = genSlopeInterceptId(); break;
-          case 'sub_find_y': q = genSubFindY(); break;
-          case 'table_and_steps': q = genTableAndSteps(); break;
-          case 'graph_line': q = genGraphLine(); break;
-          default: q = genSignedNumbers();
-        }
-        if (q && !wasRecentlyAsked(topicId, q.uniqueKey)) {
-          markRecentlyAsked(topicId, q.uniqueKey);
-          return q;
-        }
+      const generators = {
+        signed_numbers: genSignedNumbers,
+        like_terms: genLikeTerms,
+        distribute: genDistribute,
+        one_step_eq: genOneStepEq,
+        one_step_int: genOneStepInt,
+        eval_expr: genEvalExpr,
+        area_perim: genAreaPerim,
+        two_step_eq: genTwoStepEq,
+        slope_intercept_id: genSlopeInterceptId,
+        sub_find_y: genSubFindY,
+        table_and_steps: genTableAndSteps,
+        graph_line: genGraphLine,
+      };
+      const fn = generators[topicId] || genSignedNumbers;
+      const recent = Array.isArray(state.recentQuestions[topicId]) ? state.recentQuestions[topicId] : [];
+      let candidate = fn();
+      for (let attempt = 0; attempt < 15; attempt++) {
+        if (!recent.includes(candidate.uniqueKey)) break;
+        candidate = fn();
       }
-      // Fallback if history saturated
-      switch (topicId) {
-        case 'signed_numbers': return genSignedNumbers();
-        case 'like_terms': return genLikeTerms();
-        case 'distribute': return genDistribute();
-        case 'one_step_eq': return genOneStepEq();
-        case 'one_step_int': return genOneStepInt();
-        case 'eval_expr': return genEvalExpr();
-        case 'area_perim': return genAreaPerim();
-        case 'two_step_eq': return genTwoStepEq();
-        case 'slope_intercept_id': return genSlopeInterceptId();
-        case 'sub_find_y': return genSubFindY();
-        case 'table_and_steps': return genTableAndSteps();
-        case 'graph_line': return genGraphLine();
-        default: return genSignedNumbers();
-      }
+      state.recentQuestions[topicId] = [...recent, candidate.uniqueKey].slice(-18);
+      saveLocalState();
+      return candidate;
     }
 
     // Topic 1: Add & subtract signed numbers
@@ -2246,7 +2648,6 @@
           workLine: `|${a} − ${b}| = ${Math.abs(a - b)} → ${fmtNum(ans)}`,
         };
       }
-      // Subtraction requiring Keep-Change-Flip
       let x = a;
       let y = b;
       if (mode === 'sub_bigger') {
@@ -2385,7 +2786,7 @@
         varCoeff = -outer * innerA;
         constVal = -outer * innerB;
         subtopic = 'Distributing a negative number';
-        step1Hint = `Negative × positive = negative! Both terms become negative.`;
+        step1Hint = 'Negative × positive = negative! Both terms become negative.';
         step1Options = shuffleArray([
           { id: 'right', label: `${fmtSlopeTerm(varCoeff, v)} − ${Math.abs(constVal)}` },
           { id: 'w1', label: `${fmtSlopeTerm(varCoeff, v)} + ${Math.abs(constVal)}` },
@@ -2444,7 +2845,6 @@
       const mode = pick(['add', 'sub', 'mul', 'div']);
       let eqHtml = '';
       let eqText = '';
-      let opLabel = '';
       let opHint = '';
       let ans = 0;
       let opSymbol = '';
@@ -2458,7 +2858,6 @@
         const total = ans + opVal;
         eqHtml = `${v} + ${opVal} = ${total}`;
         eqText = eqHtml;
-        opLabel = `Subtract ${opVal} from both sides (− ${opVal})`;
         opHint = `To undo adding ${opVal}, subtract ${opVal} from both sides.`;
         opSymbol = `− ${opVal}`;
         checkHtml = `(${ans}) + ${opVal} = ${total} ✓`;
@@ -2469,7 +2868,6 @@
         ans = rhs + opVal;
         eqHtml = `${v} − ${opVal} = ${rhs}`;
         eqText = eqHtml;
-        opLabel = `Add ${opVal} to both sides (+ ${opVal})`;
         opHint = `To undo subtracting ${opVal}, add ${opVal} to both sides.`;
         opSymbol = `+ ${opVal}`;
         checkHtml = `(${ans}) − ${opVal} = ${rhs} ✓`;
@@ -2480,7 +2878,6 @@
         const rhs = opVal * ans;
         eqHtml = `${opVal}${v} = ${rhs}`;
         eqText = eqHtml;
-        opLabel = `Divide both sides by ${opVal} (÷ ${opVal})`;
         opHint = `${opVal}${v} means ${opVal} × ${v}. Undo it by dividing by ${opVal}.`;
         opSymbol = `÷ ${opVal}`;
         checkHtml = `${opVal}(${ans}) = ${rhs} ✓`;
@@ -2491,7 +2888,6 @@
         ans = opVal * rhs;
         eqHtml = `${fractionHTML(v, opVal)} = ${rhs}`;
         eqText = `${v}/${opVal} = ${rhs}`;
-        opLabel = `Multiply both sides by ${opVal} (× ${opVal})`;
         opHint = `A fraction bar means division. Multiply both sides by ${opVal} to undo dividing.`;
         opSymbol = `× ${opVal}`;
         checkHtml = `(${ans}) ÷ ${opVal} = ${rhs} ✓`;
@@ -2526,7 +2922,7 @@
       };
     }
 
-    // Topic 5: One-step equations with negative numbers (3-step double-sign rewrite!)
+    // Topic 5: One-step equations with negative numbers
     function genOneStepInt() {
       const v = pick(['x', 'm', 'n', 'k', 'p']);
       const mode = pick(['plus_neg', 'minus_neg', 'neg_mul', 'add_to_neg']);
@@ -2761,15 +3157,15 @@
       return `
         <svg viewBox="0 0 240 150" class="w-full max-w-[260px] mx-auto" role="img" aria-label="Rectangle with length ${w} and width ${h}">
           <rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" rx="4"
-            fill="${shadeInside ? '#EAF5F3' : '#FFFFFF'}"
-            stroke="#2F7E74" stroke-width="3" />
-          <text x="${x + drawW / 2}" y="${y - 10}" text-anchor="middle" font-size="16" font-weight="600" fill="#26302E">${w} units</text>
-          <text x="${x + drawW + 10}" y="${y + drawH / 2 + 5}" text-anchor="start" font-size="16" font-weight="600" fill="#26302E">${h}</text>
+            fill="${shadeInside ? '#DFF0EC' : '#FFFFFF'}"
+            stroke="#1E635A" stroke-width="3.2" />
+          <text x="${x + drawW / 2}" y="${y - 10}" text-anchor="middle" font-size="16" font-weight="700" fill="#111B19">${w} units</text>
+          <text x="${x + drawW + 10}" y="${y + drawH / 2 + 5}" text-anchor="start" font-size="16" font-weight="700" fill="#111B19">${h}</text>
         </svg>
       `;
     }
 
-    // Topic 8: Two-step equations (4-step vertically aligned scaffold)
+    // Topic 8: Two-step equations
     function genTwoStepEq() {
       const v = pick(['x', 'm', 'n', 'p', 'k']);
       const mode = pick(['mul_add', 'mul_sub', 'div_add', 'div_sub']);
@@ -2894,7 +3290,7 @@
         step1Options,
         step1Correct,
         step1Sym,
-        step1Hint: `Undo + or − FIRST on both sides!`,
+        step1Hint: 'Undo + or − FIRST on both sides!',
         midLhs,
         midRhsVal,
         step3Options,
@@ -2997,21 +3393,17 @@
       };
     }
 
-    // Topic 11 (Locked by default): Make a table & count steps (Interactive live grid!)
+    // Topic 11 (Locked by default): Make a table & count steps (all points guaranteed <= 12)
     function genTableAndSteps() {
       const mode = pick(['table', 'steps']);
-      const m = pick([2, 3, 4]);
-      const bMax = m === 4 ? 0 : m === 3 ? 3 : 5;
-      const b = randInt(1, Math.max(1, bMax));
-      const eqText = fmtSlopeIntercept(m, b);
+      const m = mode === 'table' ? pick([2, 3]) : pick([2, 3, 4]);
       const xList = mode === 'table' ? [0, 1, 2, 3] : [0, 1, 2];
-      const maxY = Math.min(12, Math.max(8, b + m * 3));
+      const maxX = xList[xList.length - 1];
+      const bMax = Math.max(1, 12 - m * maxX);
+      const b = randInt(1, Math.min(5, bMax));
+      const eqText = fmtSlopeIntercept(m, b);
+      const maxY = Math.min(12, Math.max(8, b + m * maxX));
       const points = xList.map((x) => ({ x, y: m * x + b }));
-
-      // Keep all points strictly within grid (max y <= 12)
-      if (points[points.length - 1].y > 12) {
-        return genTableAndSteps();
-      }
 
       return {
         kind: 'table_and_steps',
@@ -3067,9 +3459,7 @@
       if (raw === null || raw === undefined) return null;
       let s = String(raw).trim().replace(/\s+/g, '');
       if (!s) return null;
-      // Convert raised minus and unicode minus to standard '-'
       s = s.replace(/[⁻−–]/g, '-');
-      // Repair accidental trailing negative (e.g., "3-" -> "-3")
       if (/^\d+-$/.test(s)) {
         s = '-' + s.slice(0, -1);
       }
@@ -3090,11 +3480,10 @@
         .toLowerCase();
       const v = String(variable || 'x').toLowerCase();
       if (!s) return null;
-      // Reject illegal chars (no fractions/decimals/other letters)
-      const validRe = new RegExp(`^[0-9+-${v}]+$`);
+      // Place '-' at the end of the character class so it matches literal minus only
+      const validRe = new RegExp(`^[0-9+${v}-]+$`);
       if (!validRe.test(s)) return null;
 
-      // Normalize "+-" or "--"
       s = s.replace(/\+-/g, '-').replace(/--/g, '+');
       const terms = s.match(/[+-]?[^+-]+/g);
       if (!terms || terms.length === 0) return null;
@@ -3244,7 +3633,6 @@
           syncCaret();
         });
         inp.addEventListener('input', () => {
-          // Enforce leading ⁻ on numeric-only answers so "3⁻" never happens
           if (!allowOperators) {
             let v = inp.value.replace(/[−–-]/g, RAISED_MINUS);
             if (new RegExp(`^\\d+${RAISED_MINUS}$`).test(v)) {
@@ -3254,7 +3642,6 @@
           }
           state.inputCaretPos = inp.value.length;
         });
-        // Prevent auto-pop keyboard on Chromebooks/tablets while keeping focus visually clear
         setTimeout(() => {
           state.inputCaretPos = inp.value.length;
         }, 20);
@@ -3282,7 +3669,6 @@
           const ch = btn.getAttribute('data-pad-char') || '';
           applyEdit((cur, pos) => {
             if (!allowOperators) {
-              // Single integer: always append digits left-to-right at cursor, never before leading ⁻
               const safePos = cur.startsWith(RAISED_MINUS) && pos === 0 ? 1 : pos;
               const next = cur.slice(0, safePos) + ch + cur.slice(safePos);
               return { text: next, caret: safePos + ch.length };
@@ -3306,7 +3692,6 @@
             }
             if (action === 'neg') {
               if (!allowOperators) {
-                // Toggle a single leading ⁻ so "-3" NEVER flips to "3-"
                 if (cur.startsWith(RAISED_MINUS)) {
                   const next = cur.slice(1);
                   return { text: next, caret: Math.max(0, next.length) };
@@ -3387,7 +3772,6 @@
       document.getElementById('question-prompt').textContent = q.prompt;
       document.getElementById('question-expression').innerHTML = q.exprHtml;
 
-      // Show "Pay Attention" heads-up note if student previously struggled with this subtopic
       const watchBanner = document.getElementById('subtopic-watch-banner');
       const watchText = document.getElementById('subtopic-watch-text');
       const stId = state.currentStudent ? state.currentStudent.id : '';
@@ -3452,7 +3836,7 @@
         clearSubtopicWatchOnMastery(st.id, state.currentTopic.id, q.subtopic);
       }
 
-      if (st.isTest) return; // Test Student (0000) never logs to Sheet or Overview
+      if (st.isTest) return;
 
       const attempt = {
         id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -3486,7 +3870,6 @@
       }
     }
 
-    /** Renders multiple choice buttons */
     function renderChoicesHTML(promptText, options) {
       return `
         <div class="space-y-3 text-center">
@@ -3519,7 +3902,6 @@
       });
     }
 
-    /** Builds the live SVG Coordinate Grid for Topic 11 (display + step arrows) & Topic 12 (interactive taps) */
     function buildCoordinateGridSVG(opts = {}) {
       const {
         maxX = 6,
@@ -3530,7 +3912,6 @@
         showStepArrows = false,
         m = 2,
         interactive = false,
-        nextExpected = null,
       } = opts;
 
       const padL = 36;
@@ -3548,18 +3929,17 @@
       let gridLines = '';
       for (let x = 0; x <= maxX; x++) {
         const px = toX(x);
-        gridLines += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + plotH}" stroke="${x === 0 ? '#26302E' : '#DCE4E1'}" stroke-width="${x === 0 ? 2.5 : 1}" />`;
-        gridLines += `<text x="${px}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#5C6966">${x}</text>`;
+        gridLines += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + plotH}" stroke="${x === 0 ? '#111B19' : '#B0C0BC'}" stroke-width="${x === 0 ? 2.5 : 1.2}" />`;
+        gridLines += `<text x="${px}" y="${padT + plotH + 18}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#263330">${x}</text>`;
       }
       for (let y = 0; y <= maxY; y++) {
         const py = toY(y);
-        gridLines += `<line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="${y === 0 ? '#26302E' : '#DCE4E1'}" stroke-width="${y === 0 ? 2.5 : 1}" />`;
+        gridLines += `<line x1="${padL}" y1="${py}" x2="${padL + plotW}" y2="${py}" stroke="${y === 0 ? '#111B19' : '#B0C0BC'}" stroke-width="${y === 0 ? 2.5 : 1.2}" />`;
         if (y % (maxY > 10 ? 2 : 1) === 0 || y === maxY) {
-          gridLines += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11" font-weight="600" fill="#5C6966">${y}</text>`;
+          gridLines += `<text x="${padL - 8}" y="${py + 4}" text-anchor="end" font-size="11.5" font-weight="700" fill="#263330">${y}</text>`;
         }
       }
 
-      // Draw dashed "right 1, up m" step arrows between consecutive plotted points
       let arrowsHtml = '';
       if (showStepArrows && points.length >= 2) {
         for (let i = 0; i < points.length - 1; i++) {
@@ -3570,37 +3950,34 @@
           const x2 = toX(p2.x);
           const y2 = toY(p2.y);
           arrowsHtml += `
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y1}" stroke="#D68B49" stroke-width="2.5" stroke-dasharray="4 3" />
-            <line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4E6FA8" stroke-width="2.5" stroke-dasharray="4 3" />
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y1}" stroke="#B4641E" stroke-width="2.6" stroke-dasharray="4 3" />
+            <line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2B4F8C" stroke-width="2.6" stroke-dasharray="4 3" />
           `;
           if (i === 0) {
             arrowsHtml += `
-              <text x="${(x1 + x2) / 2}" y="${y1 + 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#8A531E">right 1</text>
-              <text x="${x2 + 6}" y="${(y1 + y2) / 2 + 3}" text-anchor="start" font-size="10" font-weight="700" fill="#4E6FA8">up ${m}</text>
+              <text x="${(x1 + x2) / 2}" y="${y1 + 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#6A3B0E">right 1</text>
+              <text x="${x2 + 6}" y="${(y1 + y2) / 2 + 3}" text-anchor="start" font-size="11" font-weight="700" fill="#2B4F8C">up ${m}</text>
             `;
           }
         }
       }
 
-      // Full line drawn cleanly across points
       let lineHtml = '';
       if (showLine && points.length >= 2) {
         const first = points[0];
         const last = points[points.length - 1];
-        lineHtml = `<line x1="${toX(first.x)}" y1="${toY(first.y)}" x2="${toX(last.x)}" y2="${toY(last.y)}" stroke="#2F7E74" stroke-width="3.5" stroke-linecap="round" />`;
+        lineHtml = `<line x1="${toX(first.x)}" y1="${toY(first.y)}" x2="${toX(last.x)}" y2="${toY(last.y)}" stroke="#1E635A" stroke-width="3.5" stroke-linecap="round" />`;
       }
 
-      // Plotted dots
       const dotsHtml = points.map((p) => {
         const px = toX(p.x);
         const py = toY(p.y);
         const ring = highlightYIntercept && p.x === 0
-          ? `<circle cx="${px}" cy="${py}" r="11" fill="none" stroke="#D68B49" stroke-width="2.5" />`
+          ? `<circle cx="${px}" cy="${py}" r="11" fill="none" stroke="#B4641E" stroke-width="2.8" />`
           : '';
-        return `${ring}<circle cx="${px}" cy="${py}" r="6" fill="#2F7E74" stroke="#FFFFFF" stroke-width="2" />`;
+        return `${ring}<circle cx="${px}" cy="${py}" r="6" fill="#1E635A" stroke="#FFFFFF" stroke-width="2" />`;
       }).join('');
 
-      // Interactive tap circles across every integer intersection
       let tapTargets = '';
       if (interactive) {
         for (let x = 0; x <= maxX; x++) {
@@ -3613,14 +3990,14 @@
       }
 
       return `
-        <svg viewBox="0 0 ${width} ${height}" class="w-full max-w-[360px] mx-auto bg-white rounded-xl border border-borderSoft" role="img" aria-label="Coordinate grid">
+        <svg viewBox="0 0 ${width} ${height}" class="w-full max-w-[360px] mx-auto bg-white rounded-xl border-2 border-borderSoft" role="img" aria-label="Coordinate grid">
           ${gridLines}
           ${arrowsHtml}
           ${lineHtml}
           ${dotsHtml}
           ${tapTargets}
-          <text x="${padL + plotW + 10}" y="${padT + plotH + 4}" font-size="11" font-weight="700" fill="#26302E">x</text>
-          <text x="${padL}" y="${padT - 7}" text-anchor="middle" font-size="11" font-weight="700" fill="#26302E">y</text>
+          <text x="${padL + plotW + 10}" y="${padT + plotH + 4}" font-size="12" font-weight="700" fill="#111B19">x</text>
+          <text x="${padL}" y="${padT - 7}" text-anchor="middle" font-size="12" font-weight="700" fill="#111B19">y</text>
         </svg>
       `;
     }
@@ -3630,7 +4007,6 @@
       const q = state.currentQuestion;
       if (!ws || !q) return;
 
-      // Topic 1: signed add / KCF
       if (q.kind === 'signed_add' || q.kind === 'signed_kcf') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML(q.step1Prompt, q.step1Options);
@@ -3651,7 +4027,6 @@
         return;
       }
 
-      // Topic 2: Combine like terms
       if (q.kind === 'expr_input') {
         state.activeInputId = 'step-answer-input';
         ws.innerHTML = `
@@ -3662,7 +4037,6 @@
         return;
       }
 
-      // Topic 3: Distribute & simplify
       if (q.kind === 'distribute') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML(q.step1Prompt, q.step1Options);
@@ -3688,7 +4062,6 @@
         return;
       }
 
-      // Topic 4 & simple Topic 5: One-step equation (vertically aligned)
       if (q.kind === 'one_step_eq') {
         if (state.stepState === 0) {
           ws.innerHTML = `
@@ -3730,7 +4103,6 @@
         return;
       }
 
-      // Topic 5: Double-sign integer one-step (3-step aligned scaffold)
       if (q.kind === 'one_step_int_double') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML('Step 1 of 3: Rewrite cleanly without double signs:', q.rewriteOptions);
@@ -3776,7 +4148,6 @@
         return;
       }
 
-      // Topic 6: Evaluate expressions
       if (q.kind === 'eval_expr') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML(q.step1Prompt, q.step1Options);
@@ -3797,7 +4168,6 @@
         return;
       }
 
-      // Topic 7: Area & Perimeter
       if (q.kind === 'area_perim') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML(q.step1Prompt, q.step1Options);
@@ -3816,7 +4186,6 @@
         return;
       }
 
-      // Topic 8: Two-step equations (4-step vertically aligned scaffold)
       if (q.kind === 'two_step_eq') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML('Step 1 of 4: Undo adding or subtracting FIRST:', q.step1Options);
@@ -3890,7 +4259,6 @@
         return;
       }
 
-      // Topic 9: Find slope (m) & y-intercept (b)
       if (q.kind === 'slope_intercept_id') {
         state.activeInputId = 'step-answer-input';
         if (state.stepState === 0) {
@@ -3911,7 +4279,6 @@
         return;
       }
 
-      // Topic 10: Substitute x to find y
       if (q.kind === 'sub_find_y') {
         if (state.stepState === 0) {
           ws.innerHTML = renderChoicesHTML(`Step 1 of 3: Substitute x = ${q.xVal} in parentheses:`, q.step1Options);
@@ -3943,7 +4310,6 @@
         return;
       }
 
-      // Topic 11: Interactive Table & Step Boxes + Live Coordinate Graph
       if (q.kind === 'table_and_steps') {
         const solvedPts = q.points.filter((_, i) => state.tableProgress[i] !== null);
         const allDone = solvedPts.length === q.points.length;
@@ -3977,7 +4343,7 @@
                     : 'bg-canvas border-borderSoft text-inkMuted';
                 return `
                   <span class="px-3 py-1.5 rounded-xl border ${pillCls}">(${p.x}, ${val !== null ? fmtNum(val) : '?'})</span>
-                  ${idx < q.points.length - 1 ? `<span class="text-inkMuted">→</span>` : ''}
+                  ${idx < q.points.length - 1 ? '<span class="text-inkMuted">→</span>' : ''}
                 `;
               }).join('')}
             </div>
@@ -4018,7 +4384,6 @@
         return;
       }
 
-      // Topic 12: Interactive Tappable Coordinate Grid
       if (q.kind === 'graph_line') {
         const done = state.plottedPoints.length === q.targetPoints.length;
         const nextPt = done ? null : q.targetPoints[state.plottedPoints.length];
@@ -4103,7 +4468,6 @@
         return;
       }
 
-      // Topics 2 & 3 algebraic expression validation
       if (q.kind === 'expr_input' || (q.kind === 'distribute' && state.stepState === 1)) {
         const parsed = parseLinearExpression(raw, q.variable);
         if (!parsed) {
@@ -4124,14 +4488,12 @@
         return;
       }
 
-      // Integer answer parsing for all numeric steps
       const val = parseSignedInteger(raw);
       if (val === null) {
         showFeedback('warn', 'Whole number expected', 'Enter a whole number (use the raised ⁻ key for negative numbers).');
         return;
       }
 
-      // Topic 1, 6, 7
       if (q.kind === 'signed_add' || q.kind === 'signed_kcf' || q.kind === 'eval_expr' || q.kind === 'area_perim') {
         if (val === q.answer) {
           recordAttemptCompleted(fmtNum(val));
@@ -4143,7 +4505,6 @@
         return;
       }
 
-      // Topic 4 & 5 one-step equations (check in parentheses!)
       if (q.kind === 'one_step_eq' || q.kind === 'one_step_int_double') {
         if (val === q.answer) {
           recordAttemptCompleted(`${q.variable} = ${fmtNum(val)}`);
@@ -4160,7 +4521,6 @@
         return;
       }
 
-      // Topic 8 two-step equations (Steps 2 & 4)
       if (q.kind === 'two_step_eq') {
         if (state.stepState === 1) {
           if (val === q.midRhsVal) {
@@ -4188,7 +4548,6 @@
         return;
       }
 
-      // Topic 9: m then b
       if (q.kind === 'slope_intercept_id') {
         if (state.stepState === 0) {
           if (val === q.m) {
@@ -4211,7 +4570,6 @@
         return;
       }
 
-      // Topic 10: substitute x to find y
       if (q.kind === 'sub_find_y') {
         if (state.stepState === 1) {
           if (val === q.mulVal) {
@@ -4234,7 +4592,6 @@
         return;
       }
 
-      // Topic 11: Interactive table / step counting
       if (q.kind === 'table_and_steps') {
         const idx = state.activeTableRowIdx;
         const target = q.points[idx];
@@ -4373,7 +4730,6 @@
     function renderTeacherDashboard() {
       renderTopicLockControls();
 
-      // Summary stats (exclude Test Student)
       const realAttempts = state.attempts.filter((a) => a.studentId && a.studentId !== 'st_test');
       const activeIds = new Set(realAttempts.map((a) => a.studentId));
       const totalSets = Math.floor(realAttempts.length / QUESTIONS_PER_SET);
@@ -4384,7 +4740,22 @@
       document.getElementById('stat-sets-completed').textContent = String(totalSets);
       document.getElementById('stat-first-try-acc').textContent = overallAcc;
 
-      // Student Overview Table
+      const weekInd = document.getElementById('teacher-week-indicator');
+      if (weekInd) {
+        if (state.weekEpoch) {
+          const dt = new Date(state.weekEpoch);
+          const startedText = !isNaN(dt.getTime())
+            ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            : '';
+          weekInd.textContent = startedText
+            ? `Current week started ${startedText}${state.weekLabel ? ` (previous archived: ${state.weekLabel})` : ''}`
+            : (state.weekLabel ? `Last archived: ${state.weekLabel}` : '');
+          weekInd.classList.remove('hidden');
+        } else {
+          weekInd.classList.add('hidden');
+        }
+      }
+
       const tbody = document.getElementById('teacher-students-tbody');
       if (tbody) {
         tbody.innerHTML = state.roster.map((st) => {
@@ -4441,10 +4812,8 @@
         });
       }
 
-      // Render Roster Tab & Lock Status
       renderTeacherRosterTab();
 
-      // Hosting Tab fields
       const urlInp = document.getElementById('input-sheet-url');
       if (urlInp) urlInp.value = state.sheetUrl || DEFAULT_GOOGLE_SHEET_URL;
       const codePre = document.getElementById('apps-script-code');
@@ -4559,7 +4928,7 @@
       subEl.textContent = `${rows.length} completed ${rows.length === 1 ? 'question' : 'questions'} (${Math.floor(rows.length / QUESTIONS_PER_SET)} full sets)`;
 
       if (rows.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-sm text-inkMuted py-8">No completed questions yet.</p>`;
+        listEl.innerHTML = '<p class="text-center text-sm text-inkMuted py-8">No completed questions yet.</p>';
       } else {
         listEl.innerHTML = rows.map((r) => {
           const d = r.timestamp ? new Date(r.timestamp) : null;
@@ -4570,7 +4939,7 @@
                 <p class="text-xs font-semibold text-sage-dark">${escapeHtml(r.topicTitle || r.topicId)}</p>
                 <p class="text-sm sm:text-base font-medium text-ink math-ltr mt-0.5">${escapeHtml(r.questionText || '')}</p>
                 ${r.subtopic ? `<p class="text-xs text-inkMuted mt-0.5">Skill: ${escapeHtml(r.subtopic)}</p>` : ''}
-                ${dateStr ? `<p class="text-[11px] text-inkMuted/80 mt-0.5">${escapeHtml(dateStr)}</p>` : ''}
+                ${dateStr ? `<p class="text-[11px] text-inkMuted mt-0.5">${escapeHtml(dateStr)}</p>` : ''}
               </div>
               <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${r.firstTryCorrect ? 'bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text' : 'bg-amberSoft-light border border-amberSoft-border text-amberSoft-text'}">
                 ${r.firstTryCorrect ? '1st Try ✓' : `${r.triesUsed || 2} tries`}
@@ -4622,6 +4991,198 @@
       setTimeout(() => inp?.focus(), 60);
     }
 
+    function getDefaultWeekLabel() {
+      const formatted = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return `Week of ${formatted}`;
+    }
+
+    function openFinishWeekModal() {
+      const modal = document.getElementById('modal-finish-week');
+      const summaryEl = document.getElementById('finish-week-summary-text');
+      const weekInp = document.getElementById('input-finish-week-label');
+      const chkPdf = document.getElementById('chk-finish-week-open-pdf');
+      const passInp = document.getElementById('input-finish-week-passcode');
+      const toggleBtn = document.getElementById('btn-toggle-finish-week-passcode');
+      const statusEl = document.getElementById('finish-week-status-msg');
+      const confirmBtn = document.getElementById('btn-confirm-finish-week');
+
+      const realAttempts = state.attempts.filter((a) => a && a.studentId && a.studentId !== 'st_test');
+      const activeCount = new Set(realAttempts.map((a) => a.studentId)).size;
+      const totalSets = Math.floor(realAttempts.length / QUESTIONS_PER_SET);
+
+      if (summaryEl) {
+        summaryEl.innerHTML = realAttempts.length > 0
+          ? `Ready to archive <strong>${realAttempts.length} questions</strong> (${totalSets} sets) from <strong>${activeCount} active ${activeCount === 1 ? 'student' : 'students'}</strong> and start a fresh week.`
+          : 'There are 0 active questions right now. Confirming will still reset all student laptops for a fresh week.';
+      }
+      if (weekInp) weekInp.value = getDefaultWeekLabel();
+      if (chkPdf) chkPdf.checked = true;
+      if (passInp) { passInp.value = ''; passInp.type = 'password'; }
+      if (toggleBtn) { toggleBtn.textContent = 'Show'; toggleBtn.setAttribute('aria-pressed', 'false'); }
+      if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Archive & Start New Week'; }
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => passInp?.focus(), 60);
+    }
+
+    /** Generates a clean, 1-page printable / Save-as-PDF Weekly Summary Report */
+    function openWeeklyReportModal(options = {}) {
+      const {
+        attemptsList = null,
+        weekLabel = '',
+        statusNote = '',
+      } = options;
+
+      const modal = document.getElementById('modal-weekly-report');
+      const area = document.getElementById('weekly-report-print-area');
+      if (!modal || !area) return;
+
+      const source = (Array.isArray(attemptsList) ? attemptsList : state.attempts)
+        .filter((a) => a && a.studentId && a.studentId !== 'st_test');
+
+      const activeIds = new Set(source.map((a) => a.studentId));
+      const totalQuestions = source.length;
+      const totalSets = Math.floor(totalQuestions / QUESTIONS_PER_SET);
+      const firstTryCount = source.filter((a) => a.firstTryCorrect).length;
+      const overallAcc = totalQuestions > 0 ? `${Math.round((firstTryCount / totalQuestions) * 100)}%` : '—';
+
+      const displayWeek = weekLabel || getDefaultWeekLabel();
+      const generatedDate = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const generatedTime = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+      const topicById = {};
+      TOPICS.forEach((t) => { topicById[t.id] = t; });
+      const practicedTopicIds = new Set();
+
+      const classMisses = {};
+      source.forEach((a) => {
+        if (a.topicId) practicedTopicIds.add(a.topicId);
+        if (!a.firstTryCorrect) {
+          const skill = a.subtopic || a.topicTitle || 'General Practice';
+          const tNum = topicById[a.topicId] ? `Topic ${topicById[a.topicId].number}` : '';
+          const key = `${skill}|||${tNum}`;
+          classMisses[key] = (classMisses[key] || 0) + 1;
+        }
+      });
+      const topClassSkills = Object.entries(classMisses)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+
+      const rowsHtml = state.roster.map((st) => {
+        const stAtt = source.filter((a) => a.studentId === st.id);
+        const qCount = stAtt.length;
+        const sets = Math.floor(qCount / QUESTIONS_PER_SET);
+        const acc = qCount > 0 ? `${Math.round((stAtt.filter((a) => a.firstTryCorrect).length / qCount) * 100)}%` : '—';
+        const focus = qCount > 0 ? computeFocusArea(stAtt) : 'Not started';
+        const tNums = Array.from(new Set(stAtt.map((a) => topicById[a.topicId]?.number).filter(Boolean))).sort((a, b) => a - b);
+        const topicsText = tNums.length > 0 ? tNums.map((n) => `T${n}`).join(', ') : '—';
+
+        return `
+          <tr class="border-b border-borderSoft text-xs">
+            <td class="py-2 px-2.5 font-semibold text-ink">${escapeHtml(st.name)}</td>
+            <td class="py-2 px-2 text-center font-semibold text-sage-dark">${sets}</td>
+            <td class="py-2 px-2 text-center text-ink">${qCount}</td>
+            <td class="py-2 px-2 text-center font-semibold text-ink">${acc}</td>
+            <td class="py-2 px-2 text-inkMuted">${escapeHtml(topicsText)}</td>
+            <td class="py-2 px-2.5 text-inkMuted">${escapeHtml(focus)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const legendItems = Array.from(practicedTopicIds)
+        .map((id) => topicById[id])
+        .filter(Boolean)
+        .sort((a, b) => a.number - b.number)
+        .map((t) => `<span class="inline-block mr-3"><strong class="text-ink">T${t.number}:</strong> ${escapeHtml(t.title)}</span>`)
+        .join('');
+
+      const reviewHtml = totalQuestions === 0
+        ? '<p class="text-xs text-inkMuted">No practice questions recorded during this period.</p>'
+        : topClassSkills.length === 0
+          ? '<p class="text-xs font-medium text-emeraldCalm-text">Excellent work — every recorded question was answered correctly on the first try!</p>'
+          : `<ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-ink">
+              ${topClassSkills.map(([key, count]) => {
+                const [skill, tNum] = key.split('|||');
+                return `
+                  <li class="px-2.5 py-1.5 rounded-lg bg-amberSoft-light border border-amberSoft-border flex items-center justify-between gap-2">
+                    <span class="font-medium truncate">${escapeHtml(skill)}${tNum ? ` <span class="text-inkMuted">(${escapeHtml(tNum)})</span>` : ''}</span>
+                    <span class="shrink-0 font-semibold text-amberSoft-text">${count} ${count === 1 ? 'miss' : 'misses'}</span>
+                  </li>
+                `;
+              }).join('')}
+            </ul>`;
+
+      area.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b-2 border-sage">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-sage-dark">Mrs. Borisute • 8th Grade Math</p>
+              <h1 class="text-2xl font-bold text-ink tracking-tight mt-0.5">Weekly Practice Summary Report</h1>
+              <p class="text-xs text-inkMuted mt-0.5">${escapeHtml(displayWeek)} • Generated ${escapeHtml(generatedDate)} at ${escapeHtml(generatedTime)}</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-semibold ${statusNote ? 'bg-emeraldCalm-light border border-emeraldCalm-border text-emeraldCalm-text' : 'bg-sage-light border border-sage-border text-sage-dark'}">
+                ${escapeHtml(statusNote || 'Current Active Progress')}
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2.5">
+            <div class="p-2.5 rounded-xl bg-canvas border border-borderSoft text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-inkMuted">Active Students</p>
+              <p class="text-xl font-bold text-ink mt-0.5">${activeIds.size} / ${state.roster.length}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-canvas border border-borderSoft text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-inkMuted">Total Questions</p>
+              <p class="text-xl font-bold text-ink mt-0.5">${totalQuestions}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-canvas border border-borderSoft text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-inkMuted">Sets Completed</p>
+              <p class="text-xl font-bold text-sage-dark mt-0.5">${totalSets}</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-canvas border border-borderSoft text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-inkMuted">1st-Try Accuracy</p>
+              <p class="text-xl font-bold text-ink mt-0.5">${overallAcc}</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-borderSoft overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-canvas border-b border-borderSoft text-[10px] font-semibold uppercase tracking-wider text-inkMuted">
+                  <th class="py-2 px-2.5">Student</th>
+                  <th class="py-2 px-2 text-center w-14">Sets</th>
+                  <th class="py-2 px-2 text-center w-16">Qs</th>
+                  <th class="py-2 px-2 text-center w-16">1st-Try</th>
+                  <th class="py-2 px-2 w-28">Topics</th>
+                  <th class="py-2 px-2.5">Top Skill to Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-3 rounded-xl bg-canvas/70 border border-borderSoft space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-ink">Class-Wide Skills to Review Next Week</h3>
+            ${reviewHtml}
+          </div>
+
+          ${legendItems ? `
+            <div class="text-[10px] text-inkMuted leading-relaxed pt-1 border-t border-borderSoft">
+              <strong class="text-ink mr-1.5">Topic Key:</strong>${legendItems}
+            </div>` : ''}
+
+          <p class="text-[10px] text-inkMuted text-center pt-1">
+            Detailed question-by-question history is archived in your BinaMath Google Sheet (Archive tab).
+          </p>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
     function exportAttemptsCSV() {
       const headers = ['Timestamp', 'StudentID', 'StudentName', 'TopicID', 'TopicTitle', 'Question', 'FirstTryCorrect', 'TriesUsed', 'AnswerGiven', 'Subtopic', 'ID'];
       const escCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
@@ -4665,7 +5226,6 @@
     // 12. EVENT BINDINGS & STARTUP
     // =========================================================
     function bindAllEvents() {
-      // Student Login Keypad
       document.querySelectorAll('[data-code-key]').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (state.enteredCode.length >= 4) return;
@@ -4693,7 +5253,6 @@
         updateLoginScreenUI();
       });
 
-      // Physical keyboard support on login screen
       document.addEventListener('keydown', (e) => {
         const loginView = document.getElementById('view-student-login');
         if (!loginView || loginView.classList.contains('hidden')) return;
@@ -4709,10 +5268,11 @@
         }
       });
 
-      // Menu & Practice navigation
       document.getElementById('btn-lock-student-page')?.addEventListener('click', () => {
         state.currentStudent = null;
         state.enteredCode = '';
+        document.getElementById('paired-device-blocked-box')?.classList.add('hidden');
+        document.getElementById('student-login-error')?.classList.add('hidden');
         updateLoginScreenUI();
         showView('view-student-login');
       });
@@ -4720,6 +5280,7 @@
       document.getElementById('btn-back-topics')?.addEventListener('click', () => {
         renderTopicMenu();
         showView('view-menu');
+        if (Date.now() - lastSheetSyncTime > 15000) syncFromGoogleSheet(false);
       });
 
       document.getElementById('btn-toggle-why')?.addEventListener('click', () => {
@@ -4733,9 +5294,9 @@
       document.getElementById('btn-choose-another')?.addEventListener('click', () => {
         renderTopicMenu();
         showView('view-menu');
+        if (Date.now() - lastSheetSyncTime > 15000) syncFromGoogleSheet(false);
       });
 
-      // Teacher View Login Modal (with Show/Hide toggle)
       document.getElementById('btn-open-teacher-view')?.addEventListener('click', () => {
         const modal = document.getElementById('modal-teacher-login');
         const inp = document.getElementById('input-teacher-login-passcode');
@@ -4788,17 +5349,17 @@
           renderTopicMenu();
           showView('view-menu');
         } else {
+          document.getElementById('paired-device-blocked-box')?.classList.add('hidden');
+          document.getElementById('student-login-error')?.classList.add('hidden');
           updateLoginScreenUI();
           showView('view-student-login');
         }
       });
 
-      // Teacher Tabs
       document.querySelectorAll('.teacher-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchTeacherTab(btn.getAttribute('data-teacher-tab')));
       });
 
-      // Master Topic 9–12 Lock/Unlock Switches (on both Class Progress & Roster tabs)
       const toggleAll912 = () => {
         const unitIds = ['slope_intercept_id', 'sub_find_y', 'table_and_steps', 'graph_line'];
         const allUnlocked = unitIds.every((id) => !isTopicLocked(id));
@@ -4812,13 +5373,11 @@
       document.getElementById('btn-toggle-all-9-12-quick')?.addEventListener('click', toggleAll912);
       document.getElementById('btn-toggle-all-9-12')?.addEventListener('click', toggleAll912);
 
-      // Launch Test Student (0000) directly from Teacher View
       document.getElementById('btn-launch-test-student')?.addEventListener('click', () => {
         state.currentStudent = { ...TEST_STUDENT };
         enterStudentMenu();
       });
 
-      // Unpair This Computer
       document.getElementById('btn-unpair-computer')?.addEventListener('click', async () => {
         const oldId = state.pairedStudentId;
         state.pairedStudentId = '';
@@ -4829,14 +5388,113 @@
         renderTeacherRosterTab();
       });
 
-      // Refresh Sync & Export CSV
       document.getElementById('btn-refresh-sync')?.addEventListener('click', async () => {
         await syncFromGoogleSheet(false);
         renderTeacherDashboard();
       });
       document.getElementById('btn-export-csv')?.addEventListener('click', exportAttemptsCSV);
 
-      // Save Roster & Passcode
+      document.getElementById('btn-open-weekly-report')?.addEventListener('click', () => {
+        openWeeklyReportModal({
+          weekLabel: getDefaultWeekLabel(),
+          statusNote: 'Current Active Progress',
+        });
+      });
+      document.getElementById('btn-close-weekly-report')?.addEventListener('click', () => {
+        document.getElementById('modal-weekly-report')?.classList.add('hidden');
+      });
+      document.getElementById('btn-print-weekly-report')?.addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('btn-open-finish-week')?.addEventListener('click', openFinishWeekModal);
+      document.getElementById('btn-cancel-finish-week')?.addEventListener('click', () => {
+        document.getElementById('modal-finish-week')?.classList.add('hidden');
+      });
+      document.getElementById('btn-toggle-finish-week-passcode')?.addEventListener('click', () => {
+        const inp = document.getElementById('input-finish-week-passcode');
+        const btn = document.getElementById('btn-toggle-finish-week-passcode');
+        if (!inp || !btn) return;
+        const hidden = inp.type === 'password';
+        inp.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? 'Hide' : 'Show';
+        btn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        inp.focus();
+      });
+
+      const executeFinishWeek = async () => {
+        const weekInp = document.getElementById('input-finish-week-label');
+        const passInp = document.getElementById('input-finish-week-passcode');
+        const chkPdf = document.getElementById('chk-finish-week-open-pdf');
+        const statusEl = document.getElementById('finish-week-status-msg');
+        const confirmBtn = document.getElementById('btn-confirm-finish-week');
+        if (!passInp || !statusEl) return;
+
+        const entered = String(passInp.value || '').trim();
+        if (entered !== state.teacherPasscode) {
+          statusEl.textContent = 'Incorrect teacher passcode. Nothing was archived or reset.';
+          statusEl.className = 'text-center text-sm font-medium mb-3 text-terracotta-text';
+          statusEl.classList.remove('hidden');
+          passInp.focus();
+          return;
+        }
+
+        const weekLabel = (weekInp?.value || '').trim() || getDefaultWeekLabel();
+        const shouldOpenPdf = Boolean(chkPdf?.checked);
+        const snapshotAttempts = state.attempts.filter((a) => a && a.studentId !== 'st_test').map((a) => ({ ...a }));
+        const newEpoch = new Date().toISOString();
+
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Archiving Week...';
+        }
+        statusEl.textContent = 'Moving active rows to Archive tab and resetting laptops...';
+        statusEl.className = 'text-center text-sm font-medium mb-3 text-inkMuted';
+        statusEl.classList.remove('hidden');
+
+        const sheetRes = await finishWeekOnSheet(weekLabel, newEpoch);
+        if (!sheetRes || !sheetRes.ok || typeof sheetRes.archivedRows !== 'number') {
+          statusEl.textContent = 'Please update & re-deploy your Apps Script (Sync & Hosting → Copy Script → Deploy New version) before finishing the week so rows archive safely.';
+          statusEl.className = 'text-center text-sm font-medium mb-3 text-amberSoft-text';
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Archive & Start New Week';
+          }
+          return;
+        }
+
+        state.attempts = [];
+        state.subtopicWatch = {};
+        state.recentQuestions = {};
+        state.weekEpoch = String(sheetRes.weekEpoch || newEpoch);
+        state.weekLabel = String(sheetRes.weekLabel || weekLabel);
+        saveLocalState();
+        renderTeacherDashboard();
+        if (state.currentStudent) renderTopicMenu();
+
+        statusEl.textContent = `✓ Archived ${sheetRes.archivedRows} rows to Archive (${state.weekLabel}) and reset all laptops!`;
+        statusEl.className = 'text-center text-sm font-medium mb-3 text-emeraldCalm-text';
+
+        setTimeout(() => {
+          document.getElementById('modal-finish-week')?.classList.add('hidden');
+          if (shouldOpenPdf) {
+            openWeeklyReportModal({
+              attemptsList: snapshotAttempts,
+              weekLabel: state.weekLabel,
+              statusNote: `Archived to Sheet • ${sheetRes.archivedRows} rows`,
+            });
+          }
+        }, 900);
+      };
+
+      document.getElementById('btn-confirm-finish-week')?.addEventListener('click', executeFinishWeek);
+      document.getElementById('input-finish-week-passcode')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          executeFinishWeek();
+        }
+      });
+
       const validatePasscode = (raw) => {
         const p = String(raw || '').trim();
         if (p.length < 4 || p.length > 24 || /\s/.test(p)) return null;
@@ -4882,7 +5540,7 @@
           const name = (nameEl?.value || '').trim() || st.name;
           const code = (codeEl?.value || '').trim();
           if (!/^\d{4}$/.test(code) || code === '0000') {
-            errorMsg = `Every student code must be 4 digits (and not 0000, which is reserved for Test Student).`;
+            errorMsg = 'Every student code must be 4 digits (and not 0000, which is reserved for Test Student).';
           } else if (codesSeen.has(code)) {
             errorMsg = `Two students cannot share the same code (${code}).`;
           }
@@ -4940,7 +5598,6 @@
         }
       });
 
-      // Local Device Clear Progress Controls
       document.getElementById('btn-request-reset-local')?.addEventListener('click', () => {
         document.getElementById('btn-request-reset-local')?.classList.add('hidden');
         document.getElementById('btn-confirm-reset-local')?.classList.remove('hidden');
@@ -4962,7 +5619,6 @@
         renderTeacherDashboard();
       });
 
-      // Hosting & Sync Tab buttons
       document.getElementById('btn-save-sheet-url')?.addEventListener('click', async () => {
         const val = (document.getElementById('input-sheet-url')?.value || '').trim();
         if (val && val.startsWith('https://script.google.com/')) {
@@ -4986,7 +5642,6 @@
         if (btn) { btn.textContent = '✓ Copied Script!'; setTimeout(() => { btn.textContent = 'Copy Script'; }, 1600); }
       });
 
-      // Close student history modal & Reset button inside history modal
       document.getElementById('btn-close-history-modal')?.addEventListener('click', () => {
         document.getElementById('modal-student-history')?.classList.add('hidden');
       });
@@ -4996,7 +5651,6 @@
         if (st) openResetStudentProgressModal(st);
       });
 
-      // Secure single-student progress reset modal controls
       document.getElementById('btn-toggle-reset-passcode')?.addEventListener('click', () => {
         const inp = document.getElementById('input-reset-student-passcode');
         const btn = document.getElementById('btn-toggle-reset-passcode');
@@ -5036,14 +5690,12 @@
         statusEl.className = 'text-sm font-medium mb-3 text-inkMuted';
         statusEl.classList.remove('hidden');
 
-        // Clear locally
         state.attempts = state.attempts.filter((a) => a.studentId !== st.id);
         if (state.subtopicWatch && state.subtopicWatch[st.id]) {
           delete state.subtopicWatch[st.id];
         }
         saveLocalState();
 
-        // Clear from Google Sheet Attempts tab
         const sheetRes = await resetStudentProgressOnSheet(st.id);
 
         renderTeacherDashboard();
@@ -5074,16 +5726,25 @@
           executeSingleStudentReset();
         }
       });
+
+      const autoSyncOnReturn = () => {
+        if (document.visibilityState !== 'hidden' && Date.now() - lastSheetSyncTime > 30000) {
+          syncFromGoogleSheet(false);
+        }
+      };
+      document.addEventListener('visibilitychange', autoSyncOnReturn);
+      window.addEventListener('focus', autoSyncOnReturn);
     }
 
-    // Boot application safely on window load
     window.addEventListener('load', () => {
       try {
         loadLocalState();
-        handlePrivateLinkParam();
         bindAllEvents();
         updateLoginScreenUI();
-        showView('view-student-login');
+        const openedFromLink = handlePrivateLinkParam();
+        if (!openedFromLink) {
+          showView('view-student-login');
+        }
         syncFromGoogleSheet(false);
       } catch (err) {
         console.error('Initialization error:', err);
